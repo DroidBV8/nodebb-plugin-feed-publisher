@@ -15,22 +15,17 @@ Plugin NodeBB qui publie des articles de flux RSS et Atom en sujets ou en répon
 
 ## Installation
 
-**Depuis npm** (dès que la version y est publiée) : ACP > Extensions > Plugins, ou dans le dossier de NodeBB :
+**Depuis npm** : ACP > Extensions > Plugins, ou dans le dossier de NodeBB :
 
 ```bash
 npm install nodebb-plugin-feed-publisher
 ```
 
-**Depuis GitHub**, dans le dossier de NodeBB :
+**Depuis GitHub**, dans un dossier hors de NodeBB (npm 12 n'installe plus directement depuis GitHub) :
 
 ```bash
-npm install DroidBV8/nodebb-plugin-feed-publisher
-```
-
-**Depuis un dossier du serveur** :
-
-```bash
-cd /chemin/vers/nodebb-plugin-feed-publisher
+git clone https://github.com/DroidBV8/nodebb-plugin-feed-publisher.git
+cd nodebb-plugin-feed-publisher
 npm install --omit=dev
 cd /chemin/vers/nodebb
 npm install /chemin/vers/nodebb-plugin-feed-publisher
@@ -56,7 +51,7 @@ Un bot récent ou sans réputation peut voir ses sujets partir dans la file de m
 
 ## Mise à jour
 
-Installez la nouvelle version de la même façon, puis `./nodebb build` et `./nodebb restart`. Depuis un dossier du serveur, recopiez les fichiers et relancez d'abord `npm install --omit=dev` dans le dossier du plugin : ses dépendances peuvent changer. Les réglages, les flux et les articles sont conservés.
+Installez la nouvelle version de la même façon, puis `./nodebb build` et `./nodebb restart`. Depuis GitHub, faites d'abord `git pull` puis `npm install --omit=dev` dans le dossier du plugin : ses dépendances peuvent changer. Les réglages, les flux et les articles sont conservés.
 
 ## Fonctions
 

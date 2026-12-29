@@ -15,22 +15,17 @@ NodeBB plugin that publishes the articles of RSS and Atom feeds as topics or rep
 
 ## Install
 
-**From npm** (as soon as the version is published there): ACP > Extend > Plugins, or in the NodeBB folder:
+**From npm**: ACP > Extend > Plugins, or in the NodeBB folder:
 
 ```bash
 npm install nodebb-plugin-feed-publisher
 ```
 
-**From GitHub**, in the NodeBB folder:
+**From GitHub**, in a folder outside NodeBB (npm 12 no longer installs directly from GitHub):
 
 ```bash
-npm install DroidBV8/nodebb-plugin-feed-publisher
-```
-
-**From a folder of the server**:
-
-```bash
-cd /path/to/nodebb-plugin-feed-publisher
+git clone https://github.com/DroidBV8/nodebb-plugin-feed-publisher.git
+cd nodebb-plugin-feed-publisher
 npm install --omit=dev
 cd /path/to/nodebb
 npm install /path/to/nodebb-plugin-feed-publisher
@@ -56,7 +51,7 @@ A new bot account without reputation may see its topics go to the forum's modera
 
 ## Update
 
-Install the new version the same way, then `./nodebb build` and `./nodebb restart`. From a folder of the server, copy the files and run `npm install --omit=dev` again in the folder of the plugin first: its dependencies may change. Settings, feeds and articles are kept.
+Install the new version the same way, then `./nodebb build` and `./nodebb restart`. From GitHub, first run `git pull`, then `npm install --omit=dev`, in the folder of the plugin: its dependencies may change. Settings, feeds and articles are kept.
 
 ## Features
 
