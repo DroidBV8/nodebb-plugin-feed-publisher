@@ -21,6 +21,8 @@ Plugin NodeBB qui publie des articles de flux RSS et Atom en sujets ou en répon
 npm install nodebb-plugin-feed-publisher
 ```
 
+Dans le terminal, ajoutez `--omit=dev` si vous ne voulez pas que npm installe aussi les outils de développement de NodeBB. L'ACP les laisse déjà de côté.
+
 **Depuis GitHub**, dans un dossier hors de NodeBB (npm 12 n'installe plus directement depuis GitHub) :
 
 ```bash

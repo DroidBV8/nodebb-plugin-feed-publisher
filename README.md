@@ -21,6 +21,8 @@ NodeBB plugin that publishes the articles of RSS and Atom feeds as topics or rep
 npm install nodebb-plugin-feed-publisher
 ```
 
+In the terminal, add `--omit=dev` if you do not want npm to install the development tools of NodeBB as well. The ACP already leaves them out.
+
 **From GitHub**, in a folder outside NodeBB (npm 12 no longer installs directly from GitHub):
 
 ```bash
