@@ -522,7 +522,10 @@ define('admin/plugins/feed-publisher/queue', [
 			}
 		}
 		if (item.status === 'moderation') {
-			parts.push('<i class="fa fa-hourglass-half"></i> ' + link((config.relative_path || '') + '/post-queue', await tx('queue.in-moderation')));
+			// The queue of the forum shows a person only what they may accept: no link to an empty page.
+			parts.push('<i class="fa fa-hourglass-half"></i> ' + (item.canAccept ?
+				link((config.relative_path || '') + '/post-queue', await tx('queue.in-moderation')) :
+				'<span data-moderation-wait>' + escapeHtml(await common.text('queue.waits-moderator')) + '</span>'));
 		}
 		if (item.status === 'failed' && item.error) {
 			parts.push('<span class="text-danger"><i class="fa fa-triangle-exclamation"></i> ' + escapeHtml(await common.translateText(item.error)) + '</span>');

@@ -226,12 +226,19 @@ define('admin/plugins/feed-publisher/templates', [
 			def: await tx('bots.default'),
 			makeDefault: await tx('bots.make-default'),
 			remove: await tx('access.remove'),
+			queued: await tx('bots.queued'),
+			queueSettings: await tx('bots.queued-link'),
 		};
+		// Only an administrator has the add field, and may open the settings of the forum.
+		const isAdmin = $('[data-bots-add]').length > 0;
 		const rows = await Promise.all(bots.map(async b => '<tr data-bot="' + b.uid + '">' +
 			'<td><div class="d-flex align-items-center gap-3"><div class="flex-shrink-0">' + helpers.buildAvatar(b, '40px', true) + '</div><div class="min-w-0">' +
 			link('/user/' + b.userslug, b.username) + (b.isDefault ? ' <span class="badge text-bg-primary">' + escapeHtml(labels.def) + '</span>' : '') +
 			(b.problem ? '<div class="text-xs text-danger">' + escapeHtml(await common.text('error.' + b.problem)) + '</div>' : '') +
-			'<div class="text-xs text-secondary">' + escapeHtml(await common.text('bots.stats', [b.reputation, b.postcount])) + '</div></div></div></td>' +
+			'<div class="text-xs text-secondary">' + escapeHtml(await common.text('bots.stats', [b.reputation, b.postcount])) + '</div>' +
+			(b.queued ? '<div class="text-xs" data-bot-queued><i class="fa fa-hourglass-half text-warning"></i> ' + escapeHtml(labels.queued) +
+				(isAdmin ? ' ' + link('/admin/settings/post', labels.queueSettings) : '') + '</div>' : '') +
+			'</div></div></td>' +
 			'<td><select class="form-select form-select-sm" data-bot-level>' +
 			['publish', 'manage'].map(l => '<option value="' + l + '"' + (b.level === l ? ' selected' : '') + '>' + escapeHtml(labels[l]) + '</option>').join('') +
 			'</select></td>' +

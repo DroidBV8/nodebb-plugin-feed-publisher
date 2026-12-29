@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.3.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.4.
 
 ## Principles
 
@@ -53,6 +53,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `lib/templates.js` | Post templates, rendering and preview |
 | `lib/tags.js` | Tags, following the rules of the forum |
 | `lib/bots.js` | Accounts allowed to publish |
+| `lib/moderation.js` | Moderation queue of the forum, for display only: who may accept an article that waits (link or plain text), which bots the forum would hold back (asked to NodeBB, nothing stored) |
 | `lib/controllers.js` | Renders the ACP page for the level of the person |
 | `lib/api.js` | Routes `/api/v3/plugins/feed-publisher/...` |
 | `public/admin.js` | Behaviour of the ACP page (AMD module) |

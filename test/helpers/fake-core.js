@@ -220,6 +220,8 @@ function createFakeCore(options = {}) {
 		async getUidByUsername(name) { return usernames[name] || null; },
 		async isAdministrator(uid) { return admins.has(uid); },
 		async isPrivileged(uid) { return admins.has(uid); },
+		async isGlobalModerator(uid) { return (options.globalMods || []).includes(uid); },
+		async getModeratedCids(uid) { return (options.moderated || {})[uid] || []; },
 		async exists(uid) { return Object.values(usernames).includes(uid) || admins.has(uid); },
 		bans: { async isBanned(uid) { return banned.has(uid); } },
 		async getUsersFields(uids) { return uids.map(uid => ({ uid, username: Object.keys(usernames).find(n => usernames[n] === uid) || `user${uid}` })); },

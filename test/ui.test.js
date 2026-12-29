@@ -58,3 +58,12 @@ test('docs: French and English hold the same sections, tables and lists, and the
 		assert.ok(read('README.fr.md').includes(`(docs/${name}.fr.md)`));
 	}
 });
+
+test('disabled feed: neither its row nor its menu is see-through', () => {
+	// An opacity on the row (or on the cell of the actions) puts the menu under the next row.
+	const script = read('public/feeds.js');
+	const start = script.indexOf('<tr data-fid=');
+	assert.ok(start > 0);
+	assert.doesNotMatch(script.slice(start, script.indexOf('</tr>', start)), /opacity/);
+	assert.match(read('scss/admin.scss'), /\.fp-feed-off > td:not\(:last-child\) \{ opacity:/);
+});

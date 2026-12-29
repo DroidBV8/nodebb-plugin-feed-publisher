@@ -2,6 +2,19 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.4 - 2026-12-29
+
+### Added
+- Settings, bots card: a bot whose posts the forum would send to its moderation queue is now marked, with the way to avoid it. The plugin asks NodeBB itself, with the rules of the forum (reputation, exempt groups, links). Administrators get a link to the setting.
+
+### Fixed
+- Feeds tab: the menu of a disabled feed was see-through and passed under the next rows. Only the information of the feed is dimmed now.
+- Queue, "In moderation": the link to the moderation queue of the forum is only shown to those who can accept the article there (administrators, global moderators, moderators of the category). The others read that a moderator must accept it, instead of opening an empty page.
+
+### Changed
+- After a publication sent to moderation, the message says that a moderator must accept it before it can be seen.
+- The setting that sends publications to moderation has a clearer name: it applies to Publishers and Managers, even if the bot is exempt, and not to administrators. Its value does not change.
+
 ## 1.0.3 - 2026-12-29
 
 Documentation only: the code of the plugin is the same as in 1.0.2.

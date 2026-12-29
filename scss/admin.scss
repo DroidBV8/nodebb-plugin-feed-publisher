@@ -31,6 +31,9 @@
 		.fp-col-name { min-width: 9rem; }
 		th { font-weight: 600; vertical-align: bottom; }
 		.fp-drag { cursor: grab; }
+		// Disabled feed: only its information is dimmed. Never the row nor the cell of
+		// the actions, or the menu would be see-through and pass under the next row.
+		.fp-feed-off > td:not(:last-child) { opacity: 0.75; }
 		// Counters line up from one feed to the next: same width, tabular figures.
 		.fp-counts { gap: 0.5rem; }
 		.fp-count { min-width: 3rem; }

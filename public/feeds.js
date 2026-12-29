@@ -216,7 +216,7 @@ define('admin/plugins/feed-publisher/feeds', [
 		const place = feed.target === 'topic' ? '<i class="fa fa-comments"></i> ' + await Topics.html(feed.targetTid) :
 			(feed.target === 'ask' ? '<i class="fa fa-hand-pointer"></i> ' + escapeHtml(await common.text('feeds.place-ask')) :
 				(feed.categoryName ? '<i class="fa fa-folder"></i> ' + escapeHtml(feed.categoryName) : ''));
-		return '<tr data-fid="' + feed.fid + '"' + (feed.enabled ? '' : ' class="opacity-75"') + '>' +
+		return '<tr data-fid="' + feed.fid + '"' + (feed.enabled ? '' : ' class="fp-feed-off"') + '>' +
 			'<td class="fp-col-handle"><span class="fp-drag text-secondary" title="' + escapeHtml(dragLabel) + '"><i class="fa fa-grip-vertical"></i></span></td>' +
 			'<td class="fp-col-name"><div class="fw-semibold">' + escapeHtml(feed.name) + auto + '</div>' +
 			'<div class="text-xs text-break" title="' + escapeHtml(feed.url) + '">' + link(feed.url, hostOf(feed.url)) + '</div>' +

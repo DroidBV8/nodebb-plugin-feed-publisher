@@ -49,7 +49,7 @@ The page of the plugin is in **Plugins > Feed Publisher**.
 3. **The queue.** **Queue** tab: **Preview** shows the exact post, **Publish** posts it, **Schedule** posts it later, **Skip** sets it aside for good.
 4. **Trying without risk.** Dashboard > **Enable test mode**: everything is checked, nothing is published.
 
-A new bot account without reputation may see its topics go to the forum's moderation queue when it is enabled: add its group to the groups exempt from the post queue in the forum settings, or accept its first topics.
+A new bot account without reputation may see its topics go to the forum's moderation queue when it is enabled. The bots card (**Settings** tab) says so before you publish: add a group of the bot to the groups exempt from the post queue in the forum settings, or have a moderator accept its first topics.
 
 ## Update
 

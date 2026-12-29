@@ -49,7 +49,7 @@ La page du plugin est dans **Plugins > Feed Publisher**.
 3. **La file.** Onglet **File d'attente** : **Aperçu** montre le message exact, **Publier** le poste, **Planifier** le poste plus tard, **Ignorer** l'écarte.
 4. **Des essais sans risque.** Tableau de bord > **Activer le mode test** : tout est vérifié, rien n'est publié.
 
-Un bot récent ou sans réputation peut voir ses sujets partir dans la file de modération du forum si elle est active : ajoutez son groupe aux « groupes exemptés de la file de modération » dans les réglages du forum, ou acceptez ses premiers sujets.
+Un bot récent ou sans réputation peut voir ses sujets partir dans la file de modération du forum si elle est active. La carte des bots (onglet **Paramètres**) le signale avant de publier : ajoutez un groupe du bot aux « groupes exemptés de la file de modération » dans les réglages du forum, ou faites accepter ses premiers sujets par un modérateur.
 
 ## Mise à jour
 

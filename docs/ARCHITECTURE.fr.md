@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.3.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.4.
 
 ## Principes
 
@@ -53,6 +53,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `lib/templates.js` | Modèles de post, rendu et aperçu |
 | `lib/tags.js` | Tags selon les règles du forum |
 | `lib/bots.js` | Comptes de publication autorisés |
+| `lib/moderation.js` | File de modération du forum, pour l'affichage seulement : qui peut accepter un article en attente (lien ou simple texte), quels bots le forum retiendrait (demandé à NodeBB, rien de stocké) |
 | `lib/controllers.js` | Rendu de la page ACP selon le niveau |
 | `lib/api.js` | Routes `/api/v3/plugins/feed-publisher/...` |
 | `public/admin.js` | Comportement de la page ACP (module AMD) |
