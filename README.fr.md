@@ -2,6 +2,8 @@
 
 Plugin NodeBB qui publie des articles de flux RSS et Atom en sujets ou en réponses : vous choisissez dans une file ce qui est publié, ou vous laissez un flux publier seul. Un compte du forum (un « bot ») poste l'article avec son image et le lien vers sa source.
 
+> **Vibe codé avec [Claude](https://claude.ai)** : le code est écrit par Claude, l'IA d'Anthropic. DroidBV8 décide de ce que fait le plugin et teste chaque version sur un forum NodeBB avant sa sortie.
+
 *English documentation: [README.md](README.md).*
 
 ## Prérequis
@@ -189,4 +191,4 @@ Chaque fichier commence par un en-tête en français ; les commentaires du code 
 
 ## Licence
 
-MIT, HDR-ONE.
+MIT, [DroidBV8](https://github.com/DroidBV8/nodebb-plugin-feed-publisher/commits?author=DroidBV8) / HDR-ONE.
