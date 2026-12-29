@@ -1,0 +1,10 @@
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+coverage/
+# Working document of the author, kept on his computer only.
+docs/cahier-des-charges-*

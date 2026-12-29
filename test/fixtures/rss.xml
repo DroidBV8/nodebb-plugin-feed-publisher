@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+<title>Exemple &amp; Co</title>
+<link>https://news.example.com/</link>
+<description>Test</description>
+<item>
+<title>Premier &lt;b&gt;article&lt;/b&gt; &#8211; test</title>
+<link>https://news.example.com/a1</link>
+<guid isPermaLink="false">id-1</guid>
+<pubDate>Wed, 02 Dec 2026 10:00:00 GMT</pubDate>
+<dc:creator>Alice</dc:creator>
+<media:content url="https://cdn.example.com/a1.jpg" medium="image"/>
+<content:encoded><![CDATA[<p>Bonjour <strong>monde</strong> <script>alert(1)</script><a href="javascript:alert(2)">piège</a> <a href="https://ok.example.com/x_(y)">lien</a></p><iframe src="https://evil.example.com"></iframe><img src="https://cdn.example.com/inline.jpg" onerror="alert(3)">]]></content:encoded>
+<category>Sécurité</category>
+</item>
+<item>
+<title>Deuxième</title>
+<link>/relatif</link>
+<guid>id-2</guid>
+<pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate>
+<description>&lt;p&gt;Texte &lt;img src="http://cdn.example.com/b.png"&gt;&lt;/p&gt;</description>
+<enclosure url="https://cdn.example.com/b-encl.png" type="image/png" length="1"/>
+</item>
+<item>
+<title>Très ancien</title>
+<link>https://news.example.com/old</link>
+<guid>id-old</guid>
+<pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+</item>
+</channel>
+</rss>

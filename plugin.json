@@ -1,0 +1,92 @@
+{
+	"id": "nodebb-plugin-feed-publisher",
+	"name": "Feed Publisher",
+	"description": "Publish RSS and Atom feed articles as topics or replies, with a curation queue in the ACP.",
+	"url": "https://github.com/DroidBV8/nodebb-plugin-feed-publisher",
+	"library": "./library.js",
+	"hooks": [
+		{
+			"hook": "static:app.load",
+			"method": "init"
+		},
+		{
+			"hook": "static:api.routes",
+			"method": "addRoutes"
+		},
+		{
+			"hook": "static:privileges.admin.init",
+			"method": "declarePrivileges"
+		},
+		{
+			"hook": "filter:admin.header.build",
+			"method": "addAdminNavigation"
+		},
+		{
+			"hook": "filter:config.get",
+			"method": "addForumConfig"
+		},
+		{
+			"hook": "filter:middleware.renderAdminHeader",
+			"method": "markAdminPage"
+		},
+		{
+			"hook": "action:plugin.deactivate",
+			"method": "onDeactivate"
+		},
+		{
+			"hook": "filter:user.posts.isReady",
+			"method": "onIsReady"
+		},
+		{
+			"hook": "filter:post.shouldQueue",
+			"method": "onShouldQueue"
+		},
+		{
+			"hook": "filter:topic.post",
+			"method": "onTopicPost"
+		},
+		{
+			"hook": "action:topic.post",
+			"method": "onTopicPosted"
+		},
+		{
+			"hook": "action:topic.reply",
+			"method": "onTopicReplied"
+		},
+		{
+			"hook": "action:post-queue:removeFromQueue",
+			"method": "onQueueRemoved"
+		},
+		{
+			"hook": "action:topics.purge",
+			"method": "onTopicsPurge"
+		},
+		{
+			"hook": "action:post.edit",
+			"method": "onPostEdit"
+		},
+		{
+			"hook": "action:posts.purge",
+			"method": "onPostsPurge"
+		}
+	],
+	"modules": {
+		"../admin/plugins/feed-publisher.js": "./public/admin.js",
+		"../admin/plugins/feed-publisher/common.js": "./public/common.js",
+		"../admin/plugins/feed-publisher/feeds.js": "./public/feeds.js",
+		"../admin/plugins/feed-publisher/queue.js": "./public/queue.js",
+		"../admin/plugins/feed-publisher/config.js": "./public/config.js",
+		"../admin/plugins/feed-publisher/topics.js": "./public/topics.js",
+		"../admin/plugins/feed-publisher/templates.js": "./public/templates.js"
+	},
+	"scripts": [
+		"./public/forum.js"
+	],
+	"acpScss": [
+		"scss/admin.scss"
+	],
+	"templates": "templates",
+	"languages": "languages",
+	"defaultLang": "en-GB",
+	"settingsRoute": "/admin/plugins/feed-publisher"
+}

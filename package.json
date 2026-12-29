@@ -1,0 +1,53 @@
+{
+  "name": "nodebb-plugin-feed-publisher",
+  "version": "1.0.2",
+  "description": "Publish RSS and Atom feed articles as NodeBB topics or replies: curation queue in the ACP, templates, scheduling, checked or hosted images, access by group.",
+  "main": "library.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DroidBV8/nodebb-plugin-feed-publisher.git"
+  },
+  "homepage": "https://github.com/DroidBV8/nodebb-plugin-feed-publisher#readme",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --expose-gc --test \"test/*.test.js\" && node scripts/check-dash.js",
+    "check:dash": "node scripts/check-dash.js"
+  },
+  "keywords": [
+    "nodebb",
+    "nodebb-plugin",
+    "plugin",
+    "rss",
+    "atom",
+    "feed"
+  ],
+  "author": "HDR-ONE",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/DroidBV8/nodebb-plugin-feed-publisher/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "nbbpm": {
+    "compatibility": "^4.14.0"
+  },
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "htmlparser2": "12.0.0",
+    "image-size": "2.4.0",
+    "ipaddr.js": "2.5.0",
+    "linkedom": "0.18.15",
+    "rss-parser": "3.13.0",
+    "sanitize-html": "2.19.0",
+    "turndown": "7.2.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "6.0.1",
+    "eslint": "10.16.0",
+    "eslint-config-nodebb": "2.0.7",
+    "semver": "7.8.6",
+    "sharp": "0.35.6"
+  }
+}
