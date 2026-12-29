@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.2.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.3.
 
 ## Principles
 

@@ -2,6 +2,17 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.3 - 2026-12-29
+
+Documentation only: the code of the plugin is the same as in 1.0.2.
+
+### Added
+- README: how to install from the terminal without the development tools of NodeBB (`--omit=dev`).
+- `docs/ARCHITECTURE.md` and `docs/UPGRADING.md` in English; the French versions are now `ARCHITECTURE.fr.md` and `UPGRADING.fr.md`.
+
+### Changed
+- README: installing from GitHub now goes through `git clone`, since npm 12 no longer installs directly from a Git repository.
+
 ## 1.0.2 - 2026-12-29
 
 ### Added
