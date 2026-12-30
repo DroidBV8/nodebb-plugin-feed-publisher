@@ -21,7 +21,7 @@ define('admin/plugins/feed-publisher/feeds', [
 	const { tx, escapeHtml, errorAlert, API } = common;
 	const SortableLib = Sortable && Sortable.default ? Sortable.default : Sortable;
 	const FIELDS = ['name', 'url', 'enabled', 'intervalMin', 'maxEntries', 'maxAgeDays', 'mode', 'target', 'targetTid', 'cid', 'botUsername', 'tags',
-		'categoriesAsTags', 'templateId', 'replyTemplateId', 'longReply', 'contentMode', 'imageMode', 'fallbackImage'];
+		'categoriesAsTags', 'templateId', 'replyTemplateId', 'longReply', 'contentMode', 'removeRules', 'imageMode', 'fallbackImage'];
 	const FIELD_ALIASES = { botUid: 'botUsername', botAdmin: 'botUsername', botNotRegistered: 'botUsername' };
 	const OPML_MAX_BYTES = 1024 * 1024;
 	const OPML_BATCH = 100;
@@ -381,13 +381,13 @@ define('admin/plugins/feed-publisher/feeds', [
 		const values = feed || {
 			name: '', url: '', enabled: true, intervalMin: d.intervalMin, maxEntries: 0, maxAgeDays: 0,
 			mode: d.mode || 'manual', cid: 0, botUsername: '', tags: '', imageMode: 'inherit', fallbackImage: '',
-			categoriesAsTags: false, templateId: '', contentMode: 'inherit',
+			categoriesAsTags: false, templateId: '', contentMode: 'inherit', removeRules: '',
 			target: 'category', targetTid: 0, replyTemplateId: '', longReply: 'inherit',
 		};
 		$f.find('[name="fid"]').val(feed ? feed.fid : '');
 		$f.find('[data-feed-tags]').html(await common.tagsHtml(values.tags || '', 'name="tags"', 'fp-feed-tags'));
 		common.initTagBox($f.find('[data-feed-tags] [data-tags]'), () => ({ cid: parseInt($f.find('[name="cid"]').val(), 10) || 0, whitelist: [] }));
-		['name', 'url', 'intervalMin', 'maxEntries', 'maxAgeDays', 'fallbackImage'].forEach((key) => {
+		['name', 'url', 'intervalMin', 'maxEntries', 'maxAgeDays', 'removeRules', 'fallbackImage'].forEach((key) => {
 			$f.find('[name="' + key + '"]').val(values[key] === undefined || values[key] === null ? '' : values[key]);
 		});
 		$f.find('[name="enabled"]').prop('checked', !!values.enabled);
@@ -420,7 +420,7 @@ define('admin/plugins/feed-publisher/feeds', [
 		const values = {};
 		let valid = true;
 		clearErrors();
-		['name', 'url', 'intervalMin', 'maxEntries', 'maxAgeDays', 'fallbackImage'].forEach((key) => {
+		['name', 'url', 'intervalMin', 'maxEntries', 'maxAgeDays', 'removeRules', 'fallbackImage'].forEach((key) => {
 			const el = $f.find('[name="' + key + '"]').get(0);
 			values[key] = String(el.value || '').trim();
 			if (!el.checkValidity()) {

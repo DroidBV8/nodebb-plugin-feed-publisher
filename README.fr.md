@@ -8,7 +8,7 @@ Plugin NodeBB qui publie des articles de flux RSS et Atom en sujets ou en répon
 
 ## Prérequis
 
-- NodeBB 4.14 ou plus récent (testé de la 4.14.0 à la 4.17.3). Les versions 3.x et antérieures ne sont pas prises en charge.
+- NodeBB 4.14 ou plus récent (testé de la 4.14.0 à la 4.17.4). Les versions 3.x et antérieures ne sont pas prises en charge.
 - Node.js 22 ou plus récent.
 - La base de données de votre forum : MongoDB, Redis ou PostgreSQL. Testé avec MongoDB et Redis ; PostgreSQL n'a pas été testé.
 - Un seul process NodeBB ou plusieurs : rien à régler.
@@ -77,7 +77,9 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 
 - Par flux : article complet (texte du flux, ou page de l'article si elle est nettement plus longue), texte du flux seulement, ou extrait. **Republier un article entier demande en principe l'accord de son auteur.**
 - Un article plus long qu'un message est publié en plusieurs messages numérotés, jamais coupé en silence. La carte l'annonce avant de publier.
-- Les vidéos et les sons deviennent de simples liens.
+- Les vidéos et les sons deviennent de simples liens. Les tableaux restent des tableaux, et une légende est sur la ligne sous son image.
+- Ce qui n'est pas l'article est retiré : encadré de l'auteur, bouton « sources préférées » de Google, paramètres de suivi des liens. « Éléments à retirer », dans le flux, fait de même pour ce qui est propre à un site.
+- La ligne de source des modèles fournis donne aussi les sources citées à la fin de l'article. Pour un flux qui relaie d'autres sites, elle nomme le vrai site, puis « via » le flux.
 
 ### Nouveau sujet ou sujet existant
 
@@ -96,7 +98,7 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 ### Modèles
 
 - Modèles fournis en français et en anglais, pour un sujet et pour une réponse ; modèles personnalisés avec aperçu en direct.
-- Variables en français ou en anglais : `{titre}`, `{lien}`, `{source}`, `{domaine}`, `{texte}`, `{contenu}`, `{extrait}`, `{image}`, `{date}`, `{auteur}`, `{tags}`, `{bloc_source}`. Conditions : `{si image}...{fin}`.
+- Variables en français ou en anglais : `{titre}`, `{lien}`, `{source}`, `{domaine}`, `{texte}`, `{contenu}`, `{extrait}`, `{image}`, `{date}`, `{auteur}`, `{tags}`, `{bloc_source}`, `{libelle_source}`, `{sources_origine}`, `{site}`, `{relais}`. Conditions : `{si image}...{fin}`.
 
 ### Publication
 

@@ -81,6 +81,15 @@
 	display: none;
 }
 
+// Active field: one colour and a thinner ring (NodeBB's ACP has two, and 4 px).
+// On the page of the plugin only, dialogs included; a refused field stays red.
+.feed-publisher,
+body:has(.feed-publisher) .modal {
+	.form-control, .form-select, .form-check-input {
+		&:focus:not(.is-invalid) { border-color: var(--bs-primary); box-shadow: 0 0 0 0.125rem rgba(var(--bs-primary-rgb), 0.2); }
+	}
+}
+
 // Also used in the windows (editor, preview), which NodeBB opens outside the page.
 .feed-publisher,
 .modal {
@@ -95,7 +104,7 @@
 		.fp-tag-remove { width: 0.5rem; height: 0.5rem; padding: 0.125rem; background-size: 0.5rem; }
 		.fp-tag-input { border: 0; outline: 0; min-width: 6rem; padding: 0; background: transparent; font-size: inherit; color: inherit; }
 	}
-	.fp-tags:focus-within { border-color: var(--bs-primary); box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15); }
+	.fp-tags:focus-within { border-color: var(--bs-primary); box-shadow: 0 0 0 0.125rem rgba(var(--bs-primary-rgb), 0.2); }
 }
 
 // Phone: the text and the buttons of a card take the whole width, under its picture.

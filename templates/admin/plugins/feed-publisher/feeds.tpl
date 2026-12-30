@@ -163,6 +163,12 @@
 							<div class="invalid-feedback">{{tx("feed-publisher:feeds.field-error.contentMode")}}</div>
 							<div class="form-text">{{tx("feed-publisher:feeds.field.contentMode.help")}}</div>
 						</div>
+						<div class="col-12 col-md-6 fp-field" data-field="removeRules">
+							<label class="form-label text-sm fw-semibold mb-1" for="fp-feed-removeRules">{{tx("feed-publisher:feeds.field.removeRules")}}</label>
+							<textarea class="form-control form-control-sm font-monospace" id="fp-feed-removeRules" name="removeRules" rows="3" maxlength="2100" spellcheck="false"></textarea>
+							<div class="invalid-feedback">{{tx("feed-publisher:feeds.field-error.removeRules")}}</div>
+							<div class="form-text">{{tx("feed-publisher:feeds.field.removeRules.help")}}</div>
+						</div>
 						<div class="col-12 col-md-6 fp-field" data-field="tags" data-for-target="category ask">
 							<label class="form-label text-sm fw-semibold mb-1" for="fp-feed-tags">{{tx("feed-publisher:feeds.field.tags")}}</label>
 							<!-- Pills with suggestions, filled by feeds.js (common.tagsHtml); the hidden input name="tags" is what is sent. -->

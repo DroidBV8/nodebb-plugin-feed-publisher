@@ -372,7 +372,7 @@ test('publishing an article creates the topic under the bot, with template and t
 	assert.equal(topic.uid, BOT);
 	assert.equal(topic.cid, 1);
 	assert.equal(topic.title, first.title);
-	assert.match(topic.content, /\*\*Source :\*\* \[Exemple\]\(https:\/\/news\.example\.com\/a1\) - Alice - /);
+	assert.match(topic.content, /\*\*Source :\*\* \[Exemple\]\(https:\/\/news\.example\.com\/a1\) {2}\nAlice - /);
 	// Image mode "none" in these tests: no lead image (images.test.js covers the image).
 	assert.doesNotMatch(topic.content, /a1\.jpg/);
 	assert.deepEqual(topic.tags, ['actu', 'sécurité'], 'too short tag removed, case from the forum');

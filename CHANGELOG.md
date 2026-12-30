@@ -2,6 +2,28 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.5 - 2026-12-30
+
+Articles that need no touching up by hand. Topics already published do not change; the articles already decided (held, scheduled, failed) keep the text they were given.
+
+### Added
+- Source line: the sources named at the end of an article ("Source: Golem") join the source line of the template, which becomes "**Sources:** Golem - Korben". A last paragraph that only leads back to the article itself goes: the template already gives this link.
+- Feeds that relay other sites (Journal du hacker...): the source line names the real site, then "via" the feed, with the page of the article on that feed. The name given by such a feed is often the member who shared the link: it is not shown as the author.
+- Templates: `{origins}`, `{source_label}`, `{site}` and `{relay}` (in French `{sources_origine}`, `{libelle_source}`, `{site}`, `{relais}`), used by the built-in templates. Custom templates do not change: without `{origins}`, the "Source:" line stays in the text.
+- Feeds: "Elements to remove", for what a site puts in each of its articles: a sentence (removed alone, anywhere), the first words of a paragraph, which goes as a whole (`Subscribe*`), or the name of a block (`.name` or `#name`). Empty by default, included in the backup.
+
+### Changed
+- The source line of the built-in templates is on two lines: the links, then the author and the date.
+- Queue filters: the search, the feed and the category have the same width, so the name of a feed is no longer cut; the buttons have the same style and are next to the dates. The active field has one colour and a thinner ring.
+
+### Fixed
+- Tables are now real Markdown tables; the cells were published one under the other. A table too heavy for that becomes a list, and a table only used for the layout is published as text.
+- Captions are in italics, on the line right under their image, including the one of the lead image.
+- The author box at the end of a page (photo, biography) and Google's "preferred sources" button are no longer published with the article.
+- Tracking parameters (`utm_source`...) are taken out of the link to the article and of the links in its text.
+- Editor: an open preview follows every field of the window (destination, category, tags, title...), instead of keeping "Choose where to publish" once the choice is made.
+- Errors of the plugin are shown in the language of the ACP, no longer in the one chosen for the forum.
+
 ## 1.0.4 - 2026-12-29
 
 ### Added

@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.4.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.5.
 
 ## Principles
 
@@ -38,9 +38,13 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `lib/reader-thread.js` | Code of this thread: feeds (`parser.js`), full texts, article page (Readability on linkedom) with its `og:image` |
 | `lib/disk.js` | Free space on the disk of the uploads: room kept for the server, levels (ok, warning, stopped, unknown), one notification per threshold crossed |
 | `lib/parser.js` | RSS and Atom reading (`rss-parser`, `parseString` only) and normalisation of an article; called only in the separate thread |
-| `lib/sanitize.js` | HTML to safe Markdown (`sanitize-html` allow list, then `turndown`), plain text, first image; identity of an image whatever its variant (`imageKey`) and removal of its copies (`dropLeadImage`) |
+| `lib/sanitize.js` | HTML to safe Markdown (`sanitize-html` allow list, then `turndown`), plain text, first image; identity of an image whatever its variant (`imageKey`) and removal of its copies (`takeLeadImage`, which gives back its caption); captions on the line under their image |
 | `lib/cache.js` | Memory cache of the articles read, bounded in number, per feed, in size and in time |
 | `lib/content.js` | Full text: modes (auto, feed, excerpt), separate bounded memory cache, article page (read by `reader.js`, one at a time) with its image, copy to the database at the decision; copies of the lead image removed from the text |
+| `lib/strip.js` | Takes out of the HTML of an article what is not part of it: author box, Google's "preferred sources" button, blocks of "Elements to remove"; old WordPress captions become real ones (in the separate thread) |
+| `lib/tables.js` | Tables of an article: Markdown table, list, or text for a layout table (in the separate thread) |
+| `lib/ending.js` | Text of an article before the template: sentences and paragraphs of "Elements to remove", last paragraph that only leads back to the article, sources given to the template |
+| `lib/links.js` | Addresses, without any request: tracking parameters removed, comparison, same site, feed that relays another site |
 | `lib/media.js` | Videos and sounds of an article turned into a simple link, without their fallback text (in the separate thread) |
 | `lib/split.js` | Cuts a post that is too long into a first message and numbered replies (pure function) |
 | `lib/feeds.js` | Feeds: creation, change, removal, order, fetching, health, dead feeds, dry-run test |
@@ -199,6 +203,15 @@ All HTML or XML from the web is read by `reader.js`, never in the forum's proces
 These limits are fixed in `constants.js` (`READER`), with no setting: it could only weaken the protection. Errors: `too-complex` and `too-slow` come from the content (page tried again after 10 minutes); `reader-busy` and `reader-unavailable` come from the server (`reader.TEMPORARY`) and do not count as a failure of the feed. A module loaded in the thread must never load `nodebb.js`.
 
 The functions on Markdown called in the forum's process (`textLength`, `dropLeadImage`) take a bounded time on a trapped text (test in `test/reader.test.js`).
+
+## Tidied articles
+
+Since 1.0.5, an article is tidied in two places. In the separate thread, `lib/strip.js` works on the HTML, before Readability and the allow list: the names of the blocks no longer exist afterwards. An unclosed block is never removed, nor an "author box" of more than 1,500 characters. In the process of the forum, `lib/ending.js` works on the safe Markdown (the last paragraphs, and what "Elements to remove" asks for, wherever it is), each time a template is rendered (`templates.finish()`): changing the template or the lines of "Elements to remove" is seen at once in the preview.
+
+- A "Source:" paragraph is taken out of the text only when it holds nothing but links, and only when the template shows `{origins}`. A source is never lost.
+- `relay` (record of the article) is the page of the article on the site of the feed: its `guid`, else its `comments`. It exists only when the article is on another site than the feed (`siteUrl`); the subdomains of a site count as the same site.
+- Changing "Elements to remove" (`removeRules`) forgets the texts of the feed in every process, and its articles when the feed is enabled: they are downloaded again when the queue is next shown.
+- The fingerprint of an article is still computed from its address as the feed gives it, tracking parameters included: no article comes back after the update.
 
 ## Hosted images
 

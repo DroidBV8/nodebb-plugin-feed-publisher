@@ -8,7 +8,7 @@ NodeBB plugin that publishes the articles of RSS and Atom feeds as topics or rep
 
 ## Requirements
 
-- NodeBB 4.14 or newer (tested from 4.14.0 to 4.17.3). NodeBB 3.x and older are not supported.
+- NodeBB 4.14 or newer (tested from 4.14.0 to 4.17.4). NodeBB 3.x and older are not supported.
 - Node.js 22 or newer.
 - The database of your forum: MongoDB, Redis or PostgreSQL. Tested with MongoDB and Redis; PostgreSQL has not been tested.
 - One NodeBB process or several: nothing to set.
@@ -77,7 +77,9 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 
 - Per feed: full article (text of the feed, or page of the article when it is clearly longer), text of the feed only, or excerpt. **Republishing a whole article normally needs its author's permission.**
 - An article longer than one post is published in several numbered posts, never cut silently. The card says so before publishing.
-- Videos and sounds become plain links.
+- Videos and sounds become plain links. Tables stay tables, and a caption is on the line under its image.
+- What is not the article goes: author box, Google's "preferred sources" button, tracking parameters of the links. "Elements to remove", in the feed, does the same for what is particular to a site.
+- The source line of the built-in templates also gives the sources named at the end of the article. For a feed that relays other sites, it names the real site, then "via" the feed.
 
 ### New topic or existing topic
 
@@ -96,7 +98,7 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 ### Templates
 
 - Built-in templates in French and English, for a topic and for a reply; custom templates with a live preview.
-- Variables in English or French: `{title}`, `{link}`, `{source}`, `{domain}`, `{text}`, `{content}`, `{excerpt}`, `{image}`, `{date}`, `{author}`, `{tags}`, `{source_block}`. Conditions: `{if image}...{end}`.
+- Variables in English or French: `{title}`, `{link}`, `{source}`, `{domain}`, `{text}`, `{content}`, `{excerpt}`, `{image}`, `{date}`, `{author}`, `{tags}`, `{source_block}`, `{source_label}`, `{origins}`, `{site}`, `{relay}`. Conditions: `{if image}...{end}`.
 
 ### Publishing
 

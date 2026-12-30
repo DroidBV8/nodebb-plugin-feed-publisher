@@ -1565,6 +1565,32 @@ define('admin/plugins/feed-publisher/queue', [
 			}
 			return false;
 		};
+		/** Fills the preview, if it is the tab shown. The last one asked wins. */
+		let previewAsked = 0;
+		const showPreview = async () => {
+			const $preview = $dialog.find('[data-editor-preview]');
+			if ($preview.hasClass('d-none')) {
+				return;
+			}
+			previewAsked += 1;
+			const mine = previewAsked;
+			// What is shown stays, dimmed, until the new one comes.
+			if ($preview.children().length) {
+				$preview.addClass('opacity-50');
+			} else {
+				$preview.html('<i class="fa fa-spinner fa-spin"></i>');
+			}
+			let html;
+			try {
+				const preview = await api.post(API + '/items/' + encodeURIComponent(key) + '/preview', values());
+				html = '<div class="fw-semibold mb-2">' + escapeHtml(preview.title) + '</div>' + await previewHtml(preview);
+			} catch (err) {
+				html = '<div class="alert alert-danger text-sm">' + escapeHtml(await common.translateText(err.message)) + '</div>';
+			}
+			if (mine === previewAsked) {
+				$preview.removeClass('opacity-50').html(html);
+			}
+		};
 		const busy = (on) => {
 			$dialog.find('.modal-footer button').prop('disabled', on);
 		};
@@ -1642,10 +1668,19 @@ define('admin/plugins/feed-publisher/queue', [
 		common.bindTags($dialog);
 		Topics.bind($dialog, botOfField);
 		$dialog.on('change', '[data-field="target"], [data-field="targetTid"], [data-field="textChoice"]', function () {
-			placeChanged().catch(errorAlert);
+			placeChanged().then(showPreview).catch(errorAlert);
 			if ($(this).attr('data-field') === 'target') {
 				openMissingTopic($dialog.find('[data-editor]'));
 			}
+		});
+		// Every other field: the preview says what would be published now.
+		$dialog.on('change', '[data-field="cid"], [data-field="botUid"], [data-field="tags"]', () => {
+			showPreview();
+		});
+		let titleTimer = 0;
+		$dialog.on('input', '[data-editor-title]', () => {
+			clearTimeout(titleTimer);
+			titleTimer = setTimeout(showPreview, 500);
 		});
 		$dialog.on('input', '[data-editor-title], [data-editor-body]', () => {
 			state.dirty = true;
@@ -1657,23 +1692,17 @@ define('admin/plugins/feed-publisher/queue', [
 			$dialog.find('[data-editor-tab]').removeClass('active');
 			$(this).addClass('active');
 			const $body = $dialog.find('[data-editor-body]');
-			const $preview = $dialog.find('[data-editor-preview]');
 			if (tab === 'write') {
-				$preview.addClass('d-none');
+				$dialog.find('[data-editor-preview]').addClass('d-none');
 				$body.removeClass('d-none');
 				return;
 			}
 			if (await tooLarge()) {
 				return;
 			}
-			$preview.removeClass('d-none').html('<i class="fa fa-spinner fa-spin"></i>');
 			$body.addClass('d-none');
-			try {
-				const preview = await api.post(API + '/items/' + encodeURIComponent(key) + '/preview', values());
-				$preview.html('<div class="fw-semibold mb-2">' + escapeHtml(preview.title) + '</div>' + await previewHtml(preview));
-			} catch (err) {
-				$preview.html('<div class="alert alert-danger text-sm">' + escapeHtml(await common.translateText(err.message)) + '</div>');
-			}
+			$dialog.find('[data-editor-preview]').removeClass('d-none');
+			await showPreview();
 		});
 		// An image that only shows once hosted (http, blocked by its site) is not in the text yet.
 		$host.on('change', () => {
@@ -1684,6 +1713,7 @@ define('admin/plugins/feed-publisher/queue', [
 				sourceLine();
 				sizeLine();
 			}
+			showPreview();
 		});
 		await hostBox(draft.image);
 		await sourceLine();

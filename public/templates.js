@@ -22,6 +22,7 @@ define('admin/plugins/feed-publisher/templates', [
 		['titre', 'title'], ['lien', 'link'], ['source', 'source'], ['domaine', 'domain'],
 		['texte', 'text'], ['contenu', 'content'], ['extrait', 'excerpt'],
 		['image', 'image'], ['date', 'date'], ['auteur', 'author'], ['tags', 'tags'], ['bloc_source', 'source_block'],
+		['libelle_source', 'source_label'], ['sources_origine', 'origins'], ['site', 'site'], ['relais', 'relay'],
 	];
 	const PREVIEW_DELAY_MS = 400;
 

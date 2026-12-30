@@ -15,19 +15,24 @@ const sanitize = require('../lib/sanitize');
 const templates = require('../lib/templates');
 const duplicates = require('../lib/duplicates');
 const { split } = require('../lib/split');
+const ending = require('../lib/ending');
+const links = require('../lib/links');
 
 const SIZE = 100 * 1000;
 /** Usual time: a few milliseconds. A slow expression takes seconds, or never ends. */
 const LIMIT_MS = 1500;
 const PATTERNS = ['[', '![', '![a](', '![a](x ', '[![', '[![a](x)](', '_', '*', '**a', '`', '{si texte}', '{if ', '{', '{fin}', '\n', '\n\n',
 	' ', '(', ')', '&#', '&#x1', '&amp;', '#', '# ', '-', '-\n', '~~~\n', '```\n', 'http://', 'http://a.fr/', '/', '.', 'a.', '\u0300', '\\', '"', '<',
-	'<a ', '-1x1', '-100x100', '_hu_aaaaaaaa', '_hu_aaaaaaaa_1', '-scaled', '@2x', '-e1234567890', '%', '\uFFFD', 'a '];
+	'<a ', '-1x1', '-100x100', '_hu_aaaaaaaa', '_hu_aaaaaaaa_1', '-scaled', '@2x', '-e1234567890', '%', '\uFFFD', 'a ', 'Source : ', '[a](https://a.fr/x) ', '* * *\n\n', '_a_\n\n', '![a](https://a.fr/x)\n_a_\n\n', '[\\'];
 const ENDS = ['', 'a', ')', '!', '\n'];
 const LINK = 'https://example.com/a';
 
 const READERS = {
 	split: text => split(text, 32767, 'fr', { title: 'T', heading: true }),
 	dropLeadImage: text => sanitize.dropLeadImage(text, `${LINK}.png`),
+	ending: text => ending.tidy(text, { link: LINK, relay: LINK }, { siteUrl: LINK, url: LINK, removeRules: 'Source :*\naaa*\na a a b\n[ [ x' }, true),
+	endingAfterText: text => ending.tidy(`Un texte.\n\nSource : ${text.slice(0, 3900)}`, { link: LINK }, { siteUrl: LINK }, true),
+	cleanLink: text => links.cleanLink(`${LINK}?${text}`),
 	textLength: text => sanitize.textLength(text),
 	truncateBytes: text => sanitize.truncateBytes(text, 8192),
 	decodeBasicEntities: text => sanitize.decodeBasicEntities(text),

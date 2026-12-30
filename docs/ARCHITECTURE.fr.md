@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.4.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.5.
 
 ## Principes
 
@@ -38,9 +38,13 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `lib/reader-thread.js` | Code de ce fil : flux (`parser.js`), textes complets, page d'un article (Readability sur linkedom) avec son `og:image` |
 | `lib/disk.js` | Espace libre du disque des uploads : place gardée pour le serveur, niveaux (ok, warning, stopped, unknown), notification par seuil franchi |
 | `lib/parser.js` | Lecture RSS et Atom (`rss-parser`, `parseString` seulement) et normalisation d'un article ; appelé seulement dans le fil séparé |
-| `lib/sanitize.js` | HTML vers Markdown sûr (liste blanche `sanitize-html` puis `turndown`), texte brut, première image ; identité d'une image quelle que soit sa variante (`imageKey`) et retrait de ses copies (`dropLeadImage`) |
+| `lib/sanitize.js` | HTML vers Markdown sûr (liste blanche `sanitize-html` puis `turndown`), texte brut, première image ; identité d'une image quelle que soit sa variante (`imageKey`) et retrait de ses copies (`takeLeadImage`, qui rend sa légende) ; légendes sur la ligne sous leur image |
 | `lib/cache.js` | Cache mémoire des articles lus, borné en nombre, par flux, en taille et en durée |
 | `lib/content.js` | Texte complet : modes (auto, flux, extrait), cache mémoire séparé et borné, page de l'article (lue par `reader.js`, une à la fois) avec son image, copie en base à la décision ; copies de l'image principale retirées du texte |
+| `lib/strip.js` | Retire du HTML d'un article ce qui n'en fait pas partie : encadré de l'auteur, bouton « sources préférées » de Google, blocs de « Éléments à retirer » ; les anciennes légendes de WordPress deviennent de vraies légendes (dans le fil séparé) |
+| `lib/tables.js` | Tableaux d'un article : tableau Markdown, liste, ou texte pour un tableau de mise en page (dans le fil séparé) |
+| `lib/ending.js` | Texte d'un article avant le modèle : phrases et paragraphes de « Éléments à retirer », dernier paragraphe qui ne fait que renvoyer à l'article, sources données au modèle |
+| `lib/links.js` | Adresses, sans aucune requête : paramètres de suivi retirés, comparaison, même site, flux qui relaie un autre site |
 | `lib/media.js` | Vidéos et sons d'un article vers un simple lien, sans leur texte de secours (dans le fil séparé) |
 | `lib/split.js` | Découpe un post trop long en premier message et réponses numérotées (fonction pure) |
 | `lib/feeds.js` | Flux : création, modification, suppression, ordre, récupération, santé, flux morts, test à blanc |
@@ -199,6 +203,15 @@ Tout HTML ou XML venu du web est lu par `reader.js`, jamais dans le process du f
 Limites fixes dans `constants.js` (`READER`), pas de réglage : il ne pourrait qu'affaiblir la protection. Erreurs : `too-complex` et `too-slow` viennent du contenu (page réessayée après 10 minutes) ; `reader-busy` et `reader-unavailable` viennent du serveur (`reader.TEMPORARY`) et ne comptent pas comme un échec du flux. Un module chargé dans le fil ne doit jamais charger `nodebb.js`.
 
 Les fonctions sur du Markdown appelées dans le process du forum (`textLength`, `dropLeadImage`) restent en temps borné sur un texte piégé (test dans `test/reader.test.js`).
+
+## Articles nettoyés
+
+Depuis la 1.0.5, un article est nettoyé à deux endroits. Dans le fil séparé, `lib/strip.js` travaille sur le HTML, avant Readability et la liste blanche : les noms des blocs n'existent plus ensuite. Un bloc jamais fermé n'est jamais retiré, ni un « encadré d'auteur » de plus de 1 500 caractères. Dans le process du forum, `lib/ending.js` travaille sur le Markdown déjà sûr (les derniers paragraphes, et ce que demande « Éléments à retirer », où que ce soit), à chaque rendu d'un modèle (`templates.finish()`) : un changement de modèle ou des lignes de « Éléments à retirer » se voit tout de suite dans l'aperçu.
+
+- Un paragraphe « Source : » ne sort du texte que s'il ne contient que des liens, et que si le modèle montre `{sources_origine}`. Une source n'est jamais perdue.
+- `relay` (fiche de l'article) est la page de l'article sur le site du flux : son `guid`, sinon son `comments`. Il n'existe que si l'article est sur un autre site que le flux (`siteUrl`) ; les sous-domaines d'un site comptent comme le même site.
+- Changer « Éléments à retirer » (`removeRules`) fait oublier les textes du flux dans tous les process, et ses articles quand le flux est activé : ils sont téléchargés à nouveau au prochain affichage de la file.
+- L'empreinte d'un article est toujours calculée sur son adresse telle que le flux la donne, paramètres de suivi compris : aucun article ne revient après la mise à jour.
 
 ## Images hébergées
 

@@ -247,6 +247,25 @@ test('editing, duplicating, reordering and deleting', async () => {
 	await assert.rejects(feeds.get(a.fid), err => err.message.includes('error.feed-not-found'));
 });
 
+test('"Éléments à retirer": the articles are read again, cleaned in the new way; a disabled feed keeps its cards', async () => {
+	const feed = await newFeed();
+	await feeds.fetchFeed(feed.fid, { trigger: 'manual' });
+	const held = cache.count(feed.fid);
+	assert.ok(held > 0);
+	await feeds.update(feed.fid, { name: 'Autre nom', removeRules: '' }, ADMIN);
+	assert.equal(cache.count(feed.fid), held, 'same rules: nothing is read again');
+	const changed = await feeds.update(feed.fid, { removeRules: 'Source :\n.pub' }, ADMIN);
+	assert.equal(changed.removeRules, 'Source :\n.pub');
+	assert.equal(cache.count(feed.fid), 0);
+	await forgetLastFetch(feed.fid);
+	assert.equal((await feeds.fetchFeed(feed.fid, { trigger: 'manual' })).status, 'ok', 'a full download, not a 304');
+	assert.equal(cache.count(feed.fid), held);
+	await feeds.setEnabled(feed.fid, false, ADMIN);
+	await feeds.update(feed.fid, { removeRules: '' }, ADMIN);
+	assert.equal(cache.count(feed.fid), held);
+	await assert.rejects(feeds.update(feed.fid, { removeRules: '.a .b' }, ADMIN), /removeRules/);
+});
+
 test('a fetch that ends after the feed was deleted writes nothing', async () => {
 	const feed = await newFeed({ url: `${base}/slow` });
 	const pending = feeds.fetchFeed(feed.fid, { trigger: 'manual' });

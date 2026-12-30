@@ -16,31 +16,33 @@
 			<label class="form-label text-xs mb-1" for="fp-q">{{tx("feed-publisher:queue.search")}}</label>
 			<input class="form-control form-control-sm" id="fp-q" name="q" type="search" maxlength="200">
 		</div>
-		<div class="col-6 col-md-2">
+		<div class="col-6 col-md-4">
 			<label class="form-label text-xs mb-1" for="fp-qfid">{{tx("feed-publisher:queue.feed")}}</label>
 			<select class="form-select form-select-sm" id="fp-qfid" name="fid"></select>
 		</div>
-		<div class="col-6 col-md-2">
+		<div class="col-6 col-md-4">
 			<label class="form-label text-xs mb-1" for="fp-qcid">{{tx("feed-publisher:queue.category")}}</label>
 			<select class="form-select form-select-sm" id="fp-qcid" name="cid"></select>
 		</div>
-		<div class="col-6 col-md-2">
+		<div class="col-6 col-md-auto">
 			<label class="form-label text-xs mb-1" for="fp-qfrom">{{tx("feed-publisher:queue.from")}}</label>
 			<input class="form-control form-control-sm" id="fp-qfrom" name="from" type="date">
 		</div>
-		<div class="col-6 col-md-2">
+		<div class="col-6 col-md-auto">
 			<label class="form-label text-xs mb-1" for="fp-qto">{{tx("feed-publisher:queue.to")}}</label>
 			<input class="form-control form-control-sm" id="fp-qto" name="to" type="date">
 		</div>
-		<div class="col-12 d-flex flex-wrap gap-2 align-items-center">
-			<select class="form-select form-select-sm w-auto" name="sort">
+		<div class="col-12 col-md-auto">
+			<select class="form-select form-select-sm" name="sort">
 				<option value="desc">{{tx("feed-publisher:queue.sort-desc")}}</option>
 				<option value="asc">{{tx("feed-publisher:queue.sort-asc")}}</option>
 			</select>
-			<button class="btn btn-light btn-sm" type="button" data-queue-action="reset">{{tx("feed-publisher:queue.reset")}}</button>
-			<button class="btn btn-light btn-sm" type="button" data-queue-action="refresh"><i class="fa fa-rotate"></i> {{tx("feed-publisher:queue.refresh")}}</button>
-			<button class="btn btn-outline-secondary btn-sm ms-md-auto" type="button" data-queue-action="catchup"><i class="fa fa-clock-rotate-left"></i> {{tx("feed-publisher:queue.catchup")}}</button>
-			<button class="btn btn-light btn-sm" type="button" data-queue-action="help" title="{{tx("feed-publisher:queue.shortcuts")}} (? / H)"><i class="fa fa-keyboard"></i> {{tx("feed-publisher:queue.help")}}</button>
+		</div>
+		<div class="col-12 col-md-auto d-flex flex-wrap gap-2 align-items-center">
+			<button class="btn btn-light btn-sm text-nowrap" type="button" data-queue-action="reset">{{tx("feed-publisher:queue.reset")}}</button>
+			<button class="btn btn-light btn-sm" type="button" data-queue-action="refresh" title="{{tx("feed-publisher:queue.refresh")}}" aria-label="{{tx("feed-publisher:queue.refresh")}}"><i class="fa fa-rotate"></i></button>
+			<button class="btn btn-light btn-sm text-nowrap" type="button" data-queue-action="catchup"><i class="fa fa-clock-rotate-left"></i> {{tx("feed-publisher:queue.catchup")}}</button>
+			<button class="btn btn-light btn-sm" type="button" data-queue-action="help" title="{{tx("feed-publisher:queue.help")}} (? / H)" aria-label="{{tx("feed-publisher:queue.help")}}"><i class="fa fa-keyboard"></i></button>
 		</div>
 	</form>
 
