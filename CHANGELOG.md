@@ -2,6 +2,16 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.6 - 2026-12-30
+
+Comfort in the ACP: nothing changes in the publication, the feeds, the templates or the database.
+
+### Added
+- "Edit" window: a bar of Markdown buttons above the text (bold, italic, heading, link, image, list, quote, code, table), with Ctrl + B, Ctrl + I and Ctrl + K. A second click removes the formatting (except image and table), and Ctrl + Z undoes a button like any typing.
+
+### Changed
+- The cards of the page of the plugin have a border and a background of their own, in dark mode (where they could not be told from the page) and in light mode. The other pages of the ACP do not change.
+
 ## 1.0.5 - 2026-12-30
 
 Articles that need no touching up by hand. Topics already published do not change; the articles already decided (held, scheduled, failed) keep the text they were given.

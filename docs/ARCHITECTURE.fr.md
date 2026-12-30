@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.5.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.6.
 
 ## Principes
 
@@ -64,6 +64,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `public/common.js` | Outils partagés de l'ACP (traduction, échappement, dates, champ de tags en pastilles avec autocomplétion) |
 | `public/feeds.js` | Onglet Flux (dates relatives rafraîchies toutes les 30 s tant que l'onglet est affiché, rien de stocké) |
 | `public/queue.js` | Onglet File d'attente, fenêtre « Éditer » ; valeurs des cartes non décidées gardées dans `sessionStorage` (jamais en base) |
+| `public/markdown.js` | Barre de boutons Markdown de la fenêtre « Éditer » et ses raccourcis ; le changement est calculé à part de la page (`Markdown.edit`), puis écrit comme une frappe, pour que le navigateur sache l'annuler |
 | `public/topics.js` | Choix d'un sujet existant (carte, éditeur, formulaire de flux) : champ et fenêtre de recherche |
 | `public/config.js` | Carte « Sauvegarde et restauration » : export, aperçu et import |
 | `public/templates.js` | Onglet Modèles et carte des bots |

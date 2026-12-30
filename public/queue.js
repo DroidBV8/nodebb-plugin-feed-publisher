@@ -26,7 +26,8 @@
  *   l'extrait. Une réponse trop longue pour un message est annoncée sur la
  *   carte (le serveur mesure les cartes à l'écran, une à la fois) et une
  *   question est posée avant toute décision.
- * - La fenêtre « Éditer » montre et règle l'hébergement de l'image.
+ * - La fenêtre « Éditer » montre et règle l'hébergement de l'image ; sa barre
+ *   de boutons Markdown est dans markdown.js.
  * Ne fait pas : aucune décision côté navigateur, le serveur revérifie tout.
  * Attention : tout texte venu d'un flux ou du serveur est échappé ; les
  * liens externes s'ouvrent en noopener noreferrer ; les vignettes sont
@@ -35,7 +36,8 @@
 
 define('admin/plugins/feed-publisher/queue', [
 	'api', 'alerts', 'bootbox', 'autocomplete', 'admin/plugins/feed-publisher/common', 'admin/plugins/feed-publisher/topics',
-], function (api, alerts, bootbox, autocomplete, common, Topics) {
+	'admin/plugins/feed-publisher/markdown',
+], function (api, alerts, bootbox, autocomplete, common, Topics, Markdown) {
 	const Queue = {};
 	const { escapeHtml, errorAlert, API } = common;
 	// Plain text: every string below is escaped where it goes into HTML.
@@ -1369,6 +1371,7 @@ define('admin/plugins/feed-publisher/queue', [
 			'<li class="nav-item"><button class="nav-link active" type="button" data-editor-tab="write">' + await t('editor.write') + '</button></li>' +
 			'<li class="nav-item"><button class="nav-link" type="button" data-editor-tab="preview">' + await t('editor.preview') + '</button></li>' +
 			'</ul>' +
+			await Markdown.barHtml() +
 			'<textarea class="form-control font-monospace text-sm" rows="16" data-editor-body aria-label="' + await t('editor.body') + '">' + escapeHtml(draft.body) + '</textarea>' +
 			'<div class="d-none border rounded p-2 fp-editor-preview" data-editor-preview></div>' +
 			'<div class="d-flex flex-wrap gap-2 justify-content-between text-xs text-secondary mt-1">' +
@@ -1667,6 +1670,7 @@ define('admin/plugins/feed-publisher/queue', [
 		});
 		common.bindTags($dialog);
 		Topics.bind($dialog, botOfField);
+		Markdown.bind($dialog, $dialog.find('[data-editor-body]').get(0)).catch(errorAlert);
 		$dialog.on('change', '[data-field="target"], [data-field="targetTid"], [data-field="textChoice"]', function () {
 			placeChanged().then(showPreview).catch(errorAlert);
 			if ($(this).attr('data-field') === 'target') {
@@ -1691,7 +1695,7 @@ define('admin/plugins/feed-publisher/queue', [
 			const tab = $(this).attr('data-editor-tab');
 			$dialog.find('[data-editor-tab]').removeClass('active');
 			$(this).addClass('active');
-			const $body = $dialog.find('[data-editor-body]');
+			const $body = $dialog.find('[data-editor-body], [data-md-bar]');
 			if (tab === 'write') {
 				$dialog.find('[data-editor-preview]').addClass('d-none');
 				$body.removeClass('d-none');

@@ -68,7 +68,7 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 
 - One tab per state: new, held, scheduled, in moderation, published, failed, ignored. Search, filters by feed, category and dates.
 - On each card: destination, category, bot, tags. Exact preview, publication, scheduling, hold, bulk actions, catch-up over a period, keyboard shortcuts (H key).
-- **Edit** opens the title and the Markdown text in the ACP; "Back to the template" undoes the changes.
+- **Edit** opens the title and the Markdown text in the ACP, with formatting buttons (bold, link, list, table...) and Ctrl + B, I and K; "Back to the template" undoes the changes.
 - **Post with my account** opens the forum's composer, already filled in.
 - One decision per article, even with several people or several processes.
 - Duplicate check (setting): a topic of the forum with the same link or the same title is reported before publishing; in automatic mode the article waits in the failed tab.

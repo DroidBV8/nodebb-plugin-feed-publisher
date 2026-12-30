@@ -75,6 +75,7 @@
 		"../admin/plugins/feed-publisher/common.js": "./public/common.js",
 		"../admin/plugins/feed-publisher/feeds.js": "./public/feeds.js",
 		"../admin/plugins/feed-publisher/queue.js": "./public/queue.js",
+		"../admin/plugins/feed-publisher/markdown.js": "./public/markdown.js",
 		"../admin/plugins/feed-publisher/config.js": "./public/config.js",
 		"../admin/plugins/feed-publisher/topics.js": "./public/topics.js",
 		"../admin/plugins/feed-publisher/templates.js": "./public/templates.js"

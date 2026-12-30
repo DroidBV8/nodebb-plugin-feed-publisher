@@ -68,7 +68,7 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 
 - Onglets par état : nouveaux, de côté, planifiés, en modération, publiés, en échec, ignorés. Recherche, filtres par flux, catégorie et dates.
 - Sur chaque carte : destination, catégorie, bot, tags. Aperçu exact, publication, planification, mise de côté, actions en masse, rattrapage sur une période, raccourcis clavier (touche H).
-- **Éditer** ouvre le titre et le texte Markdown dans l'ACP ; « Revenir au modèle » annule les changements.
+- **Éditer** ouvre le titre et le texte Markdown dans l'ACP, avec des boutons de mise en forme (gras, lien, liste, tableau...) et Ctrl + B, I et K ; « Revenir au modèle » annule les changements.
 - **Publier avec mon compte** ouvre le composer du forum, déjà rempli.
 - Une seule décision par article, même avec plusieurs personnes ou plusieurs process.
 - Filet anti-doublon (réglage) : un sujet du forum avec le même lien ou le même titre est signalé avant de publier ; en automatique, l'article attend dans « En échec ».

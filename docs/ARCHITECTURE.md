@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.5.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.6.
 
 ## Principles
 
@@ -64,6 +64,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `public/common.js` | Tools shared in the ACP (translation, escaping, dates, tag field as pills with autocompletion) |
 | `public/feeds.js` | Feeds tab (relative dates refreshed every 30 s while the tab is shown, nothing stored) |
 | `public/queue.js` | Queue tab, "Edit" window; values of the undecided cards kept in `sessionStorage` (never in the database) |
+| `public/markdown.js` | Bar of Markdown buttons of the "Edit" window and its shortcuts; the change is computed apart from the page (`Markdown.edit`), then written as if typed, so that the browser can undo it |
 | `public/topics.js` | Choice of an existing topic (card, editor, feed form): field and search window |
 | `public/config.js` | "Backup and restore" card: export, preview and import |
 | `public/templates.js` | Templates tab and bots card |

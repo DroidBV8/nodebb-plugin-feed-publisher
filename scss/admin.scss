@@ -7,6 +7,23 @@
 	// The repeated class wins over the ACP rule (.card > .card-header) without !important.
 	.card > .card-header.card-header.card-header { font-size: 1rem; font-weight: 600; line-height: 1.5; }
 
+	// Tiles: a background and a border of their own. NodeBB gives them the colour of
+	// the page and a shadow, which cannot be seen in dark mode. The repeated class wins
+	// over the ACP rules without !important; a coloured border (border-danger) stays.
+	--fp-tile-bg: #fcfcfc;
+	--fp-tile-muted: 99, 107, 115;
+	.card.card.card.card {
+		background-color: var(--fp-tile-bg);
+		border: 1px solid var(--bs-border-color);
+		> .card-header { background-color: transparent; }
+		// A table or a list shows the tile behind it.
+		.table { --bs-table-bg: transparent; }
+		.list-group { --bs-list-group-bg: transparent; }
+		// Small grey texts stay as easy to read as on the page. On the element itself:
+		// the grey badges and buttons keep their colour.
+		.text-secondary { --bs-secondary-rgb: var(--fp-tile-muted); }
+	}
+
 	// The ACP page container already spaces its children (flex gap): no extra
 	// margins, and the banner block takes no room while every banner is hidden.
 	.fp-banners { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -70,6 +87,10 @@
 	}
 }
 
+[data-bs-theme="dark"] .feed-publisher { --fp-tile-bg: #262a2f; --fp-tile-muted: 156, 163, 170; }
+// Light buttons are white on the tiles, like the fields: their own grey melts into the background.
+[data-bs-theme="light"] .feed-publisher .card .btn-light:not(:hover, :active, .active) { background-color: var(--bs-body-bg); }
+
 // NodeBB shows this menu even to people who may not open it (see markAdminPage in lib/access.js).
 // Found by its links: the phone menu has other ids than the screen menu.
 .feed-publisher-member [component="acp/accordion"] > :has(a[href$="/admin/dashboard"]) {
@@ -109,6 +130,11 @@ body:has(.feed-publisher) .modal {
 
 // Phone: the text and the buttons of a card take the whole width, under its picture.
 @media (max-width: 575.98px) {
+	// The Markdown buttons share one line.
+	.modal [data-md-bar] {
+		flex-wrap: nowrap !important;
+		.btn { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
+	}
 	.feed-publisher {
 		.fp-item > .card-body { flex-wrap: wrap; }
 		.fp-item > .card-body > .flex-grow-1 { flex-basis: 100%; }
