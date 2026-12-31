@@ -2,6 +2,17 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.7 - 2026-12-31
+
+Videos. Topics already published do not change; the articles already decided (held, scheduled, failed) keep the text they were given.
+
+### Changed
+- A YouTube, Vimeo or Dailymotion video of an article is now the address of its page, alone in its paragraph: a forum that turns these addresses into players shows the video, the others show a link. It was the address of the player (`youtube.com/embed/...`), that forums do not recognise.
+- A video is shown once. A link of the text to a video already shown keeps its words, without the link: some forums would put a second player in the middle of the sentence.
+
+### Fixed
+- Players loaded on click (Korben...): their thumbnail, button and notice about trackers were published as text, before the video. They are recognised even when the feed forgets to close their block.
+
 ## 1.0.6 - 2026-12-30
 
 Comfort in the ACP: nothing changes in the publication, the feeds, the templates or the database.

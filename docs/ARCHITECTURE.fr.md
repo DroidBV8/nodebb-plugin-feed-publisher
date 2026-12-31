@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.6.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.7.
 
 ## Principes
 
@@ -45,6 +45,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `lib/tables.js` | Tableaux d'un article : tableau Markdown, liste, ou texte pour un tableau de mise en page (dans le fil séparé) |
 | `lib/ending.js` | Texte d'un article avant le modèle : phrases et paragraphes de « Éléments à retirer », dernier paragraphe qui ne fait que renvoyer à l'article, sources données au modèle |
 | `lib/links.js` | Adresses, sans aucune requête : paramètres de suivi retirés, comparaison, même site, flux qui relaie un autre site |
+| `lib/videos.js` | Vidéos YouTube, Vimeo et Dailymotion : un lecteur normal ou chargé au clic devient l'adresse de la vidéo, une seule fois, en deux temps autour de Readability (`toFrames`, puis `toAddresses`) (dans le fil séparé) |
 | `lib/media.js` | Vidéos et sons d'un article vers un simple lien, sans leur texte de secours (dans le fil séparé) |
 | `lib/split.js` | Découpe un post trop long en premier message et réponses numérotées (fonction pure) |
 | `lib/feeds.js` | Flux : création, modification, suppression, ordre, récupération, santé, flux morts, test à blanc |

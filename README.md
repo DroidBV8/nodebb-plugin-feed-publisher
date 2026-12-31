@@ -77,7 +77,7 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 
 - Per feed: full article (text of the feed, or page of the article when it is clearly longer), text of the feed only, or excerpt. **Republishing a whole article normally needs its author's permission.**
 - An article longer than one post is published in several numbered posts, never cut silently. The card says so before publishing.
-- Videos and sounds become plain links. Tables stay tables, and a caption is on the line under its image.
+- A YouTube, Vimeo or Dailymotion video becomes its address, alone on its line: your forum shows a player if one of its plugins does so (NodeBB's Link Preview, for instance), a link otherwise. Other videos and sounds become plain links. Tables stay tables, and a caption is on the line under its image.
 - What is not the article goes: author box, Google's "preferred sources" button, tracking parameters of the links. "Elements to remove", in the feed, does the same for what is particular to a site.
 - The source line of the built-in templates also gives the sources named at the end of the article. For a feed that relays other sites, it names the real site, then "via" the feed.
 

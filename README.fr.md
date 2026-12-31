@@ -77,7 +77,7 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 
 - Par flux : article complet (texte du flux, ou page de l'article si elle est nettement plus longue), texte du flux seulement, ou extrait. **Republier un article entier demande en principe l'accord de son auteur.**
 - Un article plus long qu'un message est publié en plusieurs messages numérotés, jamais coupé en silence. La carte l'annonce avant de publier.
-- Les vidéos et les sons deviennent de simples liens. Les tableaux restent des tableaux, et une légende est sur la ligne sous son image.
+- Une vidéo YouTube, Vimeo ou Dailymotion devient son adresse, seule sur sa ligne : votre forum affiche un lecteur si l'un de ses plugins le fait (Link Preview de NodeBB, par exemple), sinon un lien. Les autres vidéos et les sons deviennent de simples liens. Les tableaux restent des tableaux, et une légende est sur la ligne sous son image.
 - Ce qui n'est pas l'article est retiré : encadré de l'auteur, bouton « sources préférées » de Google, paramètres de suivi des liens. « Éléments à retirer », dans le flux, fait de même pour ce qui est propre à un site.
 - La ligne de source des modèles fournis donne aussi les sources citées à la fin de l'article. Pour un flux qui relaie d'autres sites, elle nomme le vrai site, puis « via » le flux.
 

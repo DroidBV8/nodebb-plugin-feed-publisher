@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.6.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.7.
 
 ## Principles
 
@@ -45,6 +45,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `lib/tables.js` | Tables of an article: Markdown table, list, or text for a layout table (in the separate thread) |
 | `lib/ending.js` | Text of an article before the template: sentences and paragraphs of "Elements to remove", last paragraph that only leads back to the article, sources given to the template |
 | `lib/links.js` | Addresses, without any request: tracking parameters removed, comparison, same site, feed that relays another site |
+| `lib/videos.js` | YouTube, Vimeo and Dailymotion videos: ordinary players and players loaded on click become the address of the video, once, in two steps around Readability (`toFrames`, then `toAddresses`) (in the separate thread) |
 | `lib/media.js` | Videos and sounds of an article turned into a simple link, without their fallback text (in the separate thread) |
 | `lib/split.js` | Cuts a post that is too long into a first message and numbered replies (pure function) |
 | `lib/feeds.js` | Feeds: creation, change, removal, order, fetching, health, dead feeds, dry-run test |
