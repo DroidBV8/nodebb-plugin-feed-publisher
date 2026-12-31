@@ -61,7 +61,7 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 
 - Ajout, modification, duplication, ordre par glisser-déposer, import et export OPML, test à blanc.
 - Vous choisissez un nombre de jours, le plugin trouve les articles : un flux WordPress ne donne que les derniers, ses pages précédentes sont donc lues aussi (flux manuels, avec des limites).
-- Santé de chaque flux (« Il y a 3 min », « Prochaine dans 27 min ») et compteurs : reçus, publiés, ignorés, purgés. Un flux qui échoue trop souvent est désactivé, et les administrateurs et Gestionnaires sont prévenus.
+- Santé de chaque flux (« Il y a 3 min », « Dans 27 min ») et compteurs : reçus, publiés, ignorés, purgés. Un flux qui échoue trop souvent est désactivé, et les administrateurs et Gestionnaires sont prévenus.
 - Par flux : catégorie, bot, tags, modèle, image, fréquence, âge et nombre d'articles, mode manuel ou automatique.
 - « Revoir les articles retirés » fait revenir les articles qui n'ont plus de fiche et que le flux contient encore.
 
@@ -69,8 +69,9 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 
 - Onglets par état : nouveaux, de côté, planifiés, en modération, publiés, en échec, ignorés. Recherche, filtres par flux, catégorie et dates.
 - Sur chaque carte : destination, catégorie, bot, tags. Aperçu exact, publication, planification, mise de côté, actions en masse, rattrapage sur une période, raccourcis clavier (touche H).
+- Les onglets, les états et les actions restent à l'écran quand on descend dans la liste ; un bouton fait revenir les filtres.
 - **Éditer** ouvre le titre et le texte Markdown dans l'ACP, avec des boutons de mise en forme (gras, lien, liste, tableau...) et Ctrl + B, I et K ; « Revenir au modèle » annule les changements.
-- **Publier avec mon compte** ouvre le composer du forum, déjà rempli.
+- **Mon compte** ouvre le composer du forum, déjà rempli, pour publier avec votre propre compte.
 - Une seule décision par article, même avec plusieurs personnes ou plusieurs process.
 - Filet anti-doublon (réglage) : un sujet du forum avec le même lien ou le même titre est signalé avant de publier ; en automatique, l'article attend dans « En échec ».
 
@@ -132,7 +133,7 @@ Seul un administrateur ajoute un bot, même par l'import d'une configuration : l
 - **Contenu du web nettoyé** par une liste blanche, converti en Markdown, puis nettoyé encore une fois par NodeBB.
 - **Pages et flux piégés** lus dans un fil séparé, avec des limites de taille, de temps, d'imbrication et de mémoire : ils ne bloquent pas le forum.
 - **Droits revérifiés par le serveur** à chaque action. Une publication planifiée utilise les droits de la dernière personne qui l'a modifiée.
-- Un petit script est chargé sur les pages du forum. Il montre le lien du menu de l'avatar aux seules personnes que le serveur lui indique (ce lien ne donne aucun droit), et sert à « Publier avec mon compte » : là, il ne fait rien sans un jeton valide dans l'adresse, et l'en retire aussitôt.
+- Un petit script est chargé sur les pages du forum. Il montre le lien du menu de l'avatar aux seules personnes que le serveur lui indique (ce lien ne donne aucun droit), et sert au bouton « Mon compte » : là, il ne fait rien sans un jeton valide dans l'adresse, et l'en retire aussitôt.
 
 Une faille à signaler ? Ne créez pas de ticket public : utilisez « Report a vulnerability » dans l'onglet Security du dépôt GitHub.
 

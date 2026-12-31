@@ -244,10 +244,10 @@
 				<tr class="text-sm">
 					<th class="fp-col-handle"></th>
 					<th>{{tx("feed-publisher:feeds.col-name")}}</th>
-					<th>{{tx("feed-publisher:feeds.col-health")}}</th>
-					<th>{{tx("feed-publisher:feeds.col-fetch")}}</th>
-					<th>{{tx("feed-publisher:feeds.col-articles")}}</th>
-					<th class="text-end">{{tx("feed-publisher:feeds.col-actions")}}</th>
+					<th class="fp-col-health text-center">{{tx("feed-publisher:feeds.col-health")}}</th>
+					<th class="fp-col-fetch">{{tx("feed-publisher:feeds.col-fetch")}}</th>
+					<th class="fp-col-articles">{{tx("feed-publisher:feeds.col-articles")}}</th>
+					<th class="fp-col-actions text-end">{{tx("feed-publisher:feeds.col-actions")}}</th>
 				</tr>
 			</thead>
 			<tbody data-feeds-rows>

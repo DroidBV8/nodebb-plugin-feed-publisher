@@ -36,8 +36,8 @@
 
 define('admin/plugins/feed-publisher/queue', [
 	'api', 'alerts', 'bootbox', 'autocomplete', 'admin/plugins/feed-publisher/common', 'admin/plugins/feed-publisher/topics',
-	'admin/plugins/feed-publisher/markdown',
-], function (api, alerts, bootbox, autocomplete, common, Topics, Markdown) {
+	'admin/plugins/feed-publisher/markdown', 'admin/plugins/feed-publisher/bar',
+], function (api, alerts, bootbox, autocomplete, common, Topics, Markdown, Bar) {
 	const Queue = {};
 	const { escapeHtml, errorAlert, API } = common;
 	// Plain text: every string below is escaped where it goes into HTML.
@@ -450,7 +450,7 @@ define('admin/plugins/feed-publisher/queue', [
 		const $cid = $tab.find('[name="cid"]');
 		const cidValue = $cid.val();
 		$cid.html('<option value="">' + escapeHtml(allCats) + '</option>' + categoryOptions(0)).val(cidValue || '');
-		$tab.find('[data-bulk-cid]').html(categoryOptions(0));
+		$tab.find('[data-bulk-cid]').html('<option value="">' + escapeHtml(await tx('queue.bulk-category-pick')) + '</option>' + categoryOptions(0)).val('');
 		$tab.find('[data-manage-only]').toggleClass('d-none', options.level === 'publish');
 	}
 
@@ -504,36 +504,50 @@ define('admin/plugins/feed-publisher/queue', [
 			.map((piece, i) => (i % 2 ? '<mark>' + escapeHtml(piece) + '</mark>' : escapeHtml(piece))).join('');
 	}
 
-	async function statusLine(item) {
-		const parts = [];
+	/** State of an article, in its own box: seen at once among the texts of the card. */
+	function stateBox(tone, icon, html) {
+		return '<div class="fp-state text-xs bg-' + tone + '-subtle border-' + tone + '-subtle text-' + tone + '-emphasis" data-state-box="' + tone + '">' +
+			'<i class="fa ' + icon + '"></i><span>' + html + '</span></div>';
+	}
+
+	async function stateBoxes(item) {
+		const boxes = [];
+		const base = config.relative_path || '';
 		if (item.status === 'scheduled' && item.scheduledAt) {
-			parts.push(item.scheduledAt <= Date.now() ?
-				'<i class="fa fa-spinner fa-spin"></i> ' + escapeHtml(await common.text('queue.publishing-now')) :
-				'<i class="fa fa-clock"></i> ' + escapeHtml(await common.text('queue.scheduled-at', [common.formatDate(item.scheduledAt)])));
+			if (item.scheduledAt <= Date.now()) {
+				boxes.push(stateBox('primary', 'fa-spinner fa-spin', escapeHtml(await common.text('queue.publishing-now'))));
+			} else {
+				const text = escapeHtml(await common.text('queue.scheduled-at', ['@date@']));
+				boxes.push(stateBox('primary', 'fa-clock', text.replace('@date@', () => '<strong>' + escapeHtml(common.formatDate(item.scheduledAt)) + '</strong>')));
+			}
 		}
 		if (item.status === 'published' && item.reply && item.pid) {
-			parts.push('<i class="fa fa-check text-success"></i> ' + link((config.relative_path || '') + '/post/' + item.pid, await tx('queue.open-reply')) +
-				' ' + escapeHtml(await textWithTitle('queue.in-topic', Topics.title(item.tid) || '#' + item.tid)));
-			if (item.parts > 1) {
-				parts.push(escapeHtml(await common.text('queue.published-parts', [item.parts])));
-			}
+			boxes.push(stateBox('success', 'fa-check', link(base + '/post/' + item.pid, await tx('queue.open-reply')) +
+				' ' + escapeHtml(await textWithTitle('queue.in-topic', Topics.title(item.tid) || '#' + item.tid))));
 		} else if (item.status === 'published' && item.tid) {
-			parts.push('<i class="fa fa-check text-success"></i> ' + link((config.relative_path || '') + '/topic/' + item.tid, await tx('queue.open-topic')));
-			if (item.parts > 1) {
-				parts.push(escapeHtml(await common.text('queue.published-parts', [item.parts])));
-			}
+			boxes.push(stateBox('success', 'fa-check', link(base + '/topic/' + item.tid, await tx('queue.open-topic'))));
 		}
 		if (item.status === 'moderation') {
 			// The queue of the forum shows a person only what they may accept: no link to an empty page.
-			parts.push('<i class="fa fa-hourglass-half"></i> ' + (item.canAccept ?
-				link((config.relative_path || '') + '/post-queue', await tx('queue.in-moderation')) :
+			boxes.push(stateBox('warning', 'fa-hourglass-half', item.canAccept ?
+				link(base + '/post-queue', await tx('queue.in-moderation')) :
 				'<span data-moderation-wait>' + escapeHtml(await common.text('queue.waits-moderator')) + '</span>'));
 		}
 		if (item.status === 'failed' && item.error) {
-			parts.push('<span class="text-danger"><i class="fa fa-triangle-exclamation"></i> ' + escapeHtml(await common.translateText(item.error)) + '</span>');
-			if (item.duplicateTid) {
-				parts.push(link((config.relative_path || '') + '/topic/' + item.duplicateTid, await tx('duplicate.open-existing')));
-			}
+			boxes.push(stateBox('danger', 'fa-triangle-exclamation', escapeHtml(await common.translateText(item.error)) +
+				(item.duplicateTid ? ' · ' + link(base + '/topic/' + item.duplicateTid, await tx('duplicate.open-existing')) : '')));
+		}
+		if (item.partsError) {
+			boxes.push(stateBox('danger', 'fa-triangle-exclamation', escapeHtml(await common.text('queue.parts-error', [await common.translateText(item.partsError)]))));
+		}
+		return boxes.join('');
+	}
+
+	/** The state of the article in a box, then the details, small and discreet. */
+	async function statusLine(item) {
+		const parts = [];
+		if (item.status === 'published' && item.tid && item.parts > 1) {
+			parts.push(escapeHtml(await common.text('queue.published-parts', [item.parts])));
 		}
 		if (item.contentSource && ['published', 'moderation'].includes(item.status)) {
 			parts.push(escapeHtml(await common.text('queue.content.' + item.contentSource)));
@@ -552,16 +566,12 @@ define('admin/plugins/feed-publisher/queue', [
 		if (item.hostedFile && ['published', 'moderation'].includes(item.status)) {
 			parts.push('<i class="fa fa-server"></i> ' + escapeHtml(await common.text('image.hosted')));
 		}
-		if (item.partsError) {
-			parts.push('<span class="text-danger">' + escapeHtml(await common.text('queue.parts-error', [await common.translateText(item.partsError)])) + '</span>');
-		}
 		if (item.removedTags) {
 			parts.push('<span class="text-warning-emphasis">' + escapeHtml(await common.text('queue.removed-tags', [item.removedTags])) + '</span>');
 		}
-		return parts.length ? '<div class="text-xs mt-1">' + parts.join(' · ') + '</div>' : '';
+		return await stateBoxes(item) + (parts.length ? '<div class="text-xs mt-1">' + parts.join(' · ') + '</div>' : '');
 	}
 
-	/** Buttons of a card, by status. */
 	async function actionButtons(item) {
 		const btn = async (action, cls, icon, key, hint) => '<button class="btn btn-sm ' + cls + '" type="button" data-item-action="' + action + '"' +
 			(hint ? ' title="' + escapeHtml(hint) + '"' : '') + '><i class="fa ' + icon + '"></i> ' + escapeHtml(await common.text(key)) + '</button>';
@@ -569,19 +579,19 @@ define('admin/plugins/feed-publisher/queue', [
 		const status = item.status;
 		if (EDITABLE.includes(status)) {
 			list.push(await btn('publish', 'btn-success', 'fa-paper-plane', status === 'failed' ? 'queue.retry' : 'queue.publish', 'P'));
-			list.push(await btn('schedule', 'btn-light', 'fa-clock', status === 'scheduled' ? 'queue.reschedule' : 'queue.schedule', 'S'));
+			list.push(await btn('schedule', 'btn-light', 'fa-clock', 'queue.schedule', status === 'scheduled' ? await common.text('queue.reschedule') + ' (S)' : 'S'));
 			list.push(await btn('edit', 'btn-light', 'fa-pen-to-square', 'queue.edit', 'E'));
-			list.push(await btn('compose', 'btn-light', 'fa-user-pen', 'queue.compose'));
+			list.push(await btn('compose', 'btn-light', 'fa-user-pen', 'queue.compose', await common.text('queue.compose-help')));
 			list.push(await btn('preview', 'btn-light', 'fa-eye', 'queue.preview'));
 			if (['new', 'queued'].includes(status)) {
 				list.push(await btn('hold', 'btn-light', 'fa-bookmark', 'queue.hold'));
 			} else {
-				list.push(await btn('requeue', 'btn-light', 'fa-rotate-left', 'queue.requeue'));
+				list.push(await btn('requeue', 'btn-light', 'fa-rotate-left', 'queue.requeue', await common.text('queue.requeue-help')));
 			}
-			list.push(await btn('skip', 'btn-outline-danger', 'fa-eye-slash', 'queue.skip', 'I'));
+			list.push(await btn('skip', 'fp-skip', 'fa-eye-slash', 'queue.skip', 'I'));
 		}
 		if (status === 'ignored') {
-			list.push(await btn('requeue', 'btn-light', 'fa-rotate-left', 'queue.requeue'));
+			list.push(await btn('requeue', 'btn-light', 'fa-rotate-left', 'queue.requeue', await common.text('queue.requeue-help')));
 		}
 		if (CLEARABLE.includes(status)) {
 			list.push(await btn('remove', 'btn-outline-secondary', 'fa-xmark', 'queue.remove'));
@@ -794,8 +804,10 @@ define('admin/plugins/feed-publisher/queue', [
 		const changed = isMemory(item.key) && edits.has(item.key) ?
 			' <span class="badge text-bg-warning fp-changed" data-changed title="' + escapeHtml(await common.text('queue.changed-help')) + '">' + escapeHtml(await common.text('queue.changed')) + '</span>' : '';
 		const shownTitle = item.topicTitle || item.customTitle || item.title;
-		return '<div class="card mb-2 fp-item" data-key="' + escapeHtml(item.key) + '" data-item-status="' + escapeHtml(item.status) + '" tabindex="-1">' +
-			'<div class="card-body p-2 d-flex gap-2">' +
+		const actions = await actionButtons(item);
+		return '<div class="card fp-item" data-key="' + escapeHtml(item.key) + '" data-item-status="' + escapeHtml(item.status) + '" tabindex="-1">' +
+			'<div class="card-body">' +
+			'<div class="fp-item-top d-flex gap-2">' +
 			'<div><input class="form-check-input mt-1" type="checkbox" data-select' + (selected.has(item.key) ? ' checked' : '') + ' aria-label="' + escapeHtml(await common.text('queue.select-one')) + '"></div>' +
 			'<div class="flex-shrink-0" data-thumb>' + thumbHtml(item) + '</div>' +
 			'<div class="flex-grow-1 min-w-0">' +
@@ -811,8 +823,10 @@ define('admin/plugins/feed-publisher/queue', [
 			(hostAsked(item) ? '<input type="hidden" data-field="imageChoice" value="host">' : '') +
 			await editors(item) +
 			'<div data-length-line></div>' +
-			'<div class="d-flex flex-wrap gap-1 mt-2">' + await actionButtons(item) + '</div>' +
-			'</div></div></div>';
+			'</div></div>' +
+			// Under the picture too: the whole width of the card, for one line of buttons.
+			(actions ? '<div class="fp-item-actions d-flex flex-wrap">' + actions + '</div>' : '') +
+			'</div></div>';
 	}
 
 	/** Draws one card again (after "Vérifier"), keeping what was changed on it. */
@@ -945,6 +959,7 @@ define('admin/plugins/feed-publisher/queue', [
 		watchPageImages();
 		watchLengths();
 		await updateBulk();
+		Bar.listShown();
 		scheduleRefresh();
 	}
 
@@ -962,6 +977,13 @@ define('admin/plugins/feed-publisher/queue', [
 		}
 	}
 
+	/** "Filters (2)": a filtered list says so, even with its filters out of sight. */
+	async function showFilterCount() {
+		const { q, fid, cid, from, to } = readFilters();
+		const n = [q, fid, cid, from, to].filter(v => v && v !== '0').length;
+		$tab.find('[data-filters-label]').text(await tx('queue.filters') + (n ? ' (' + n + ')' : ''));
+	}
+
 	Queue.load = async function (opts) {
 		const quiet = opts && opts.quiet;
 		// Several reloads may overlap (action, other tab, return to the tab): the last one wins.
@@ -976,6 +998,7 @@ define('admin/plugins/feed-publisher/queue', [
 			if (!quiet) {
 				$tab.find('[data-queue-list]').addClass('opacity-50');
 			}
+			showFilterCount();
 			const fresh = await api.get(API + '/items', readFilters());
 			Topics.remember(fresh.topics);
 			fresh.items.forEach(dropFixedEdit);
@@ -1102,10 +1125,13 @@ define('admin/plugins/feed-publisher/queue', [
 			$(this).toggleClass('d-none', !on);
 			visible += on ? 1 : 0;
 		});
-		$tab.find('[data-queue-bulk]').toggleClass('d-none', !visible);
+		// No action on this tab: the bar only holds the "Filters" button.
+		$tab.find('[data-queue-bulk]').toggleClass('fp-bulk-empty', !visible);
+		$tab.find('[data-queue-select]').toggleClass('d-none', !visible);
 		const count = selectFilter ? data.total : selected.size;
-		$tab.find('[data-bulk]').prop('disabled', !count);
-		$tab.find('[data-queue-selected]').text(count ? await tx('queue.selected', [count]) : '');
+		$tab.find('[data-bulk], [data-bulk-cid]').prop('disabled', !count);
+		// In place of "Select the page": the bar keeps its size when an article is ticked.
+		$tab.find('[data-queue-select-label]').text(await tx(count ? 'queue.selected' : 'queue.select-page', [count]));
 		const allOnPage = data.items.length && data.items.every(i => selected.has(i.key));
 		$tab.find('[data-queue-select-page]').prop('checked', !!allOnPage || selectFilter);
 		const $all = $tab.find('[data-queue-action="select-filter"]');
@@ -1381,7 +1407,7 @@ define('admin/plugins/feed-publisher/queue', [
 			cancel: await t('feeds.form-cancel'),
 			reset: await t('editor.reset'),
 			keep: await t(memory ? 'queue.hold' : 'editor.save'),
-			schedule: await t($card.attr('data-item-status') === 'scheduled' ? 'queue.reschedule' : 'queue.schedule'),
+			schedule: await t('queue.schedule'),
 			publish: await t('editor.publish'),
 		};
 		// The helpers below are declared after the window: its buttons call them on click only.
@@ -1935,6 +1961,7 @@ define('admin/plugins/feed-publisher/queue', [
 		const note = options.storageMode === 'ephemeral' && data.oldest ?
 			await tx('queue.ephemeral-note', [common.formatDate(data.oldest)]) : '';
 		$card.find('[data-catchup-intro]').text((await tx('catchup.intro')) + (note ? ' ' + note : ''));
+		Bar.closeFilters();
 		$card.get(0).scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
@@ -2083,6 +2110,7 @@ define('admin/plugins/feed-publisher/queue', [
 		}
 		current.page = 1;
 		clearSelection();
+		Bar.listChanged();
 		Queue.load();
 	}
 
@@ -2101,6 +2129,7 @@ define('admin/plugins/feed-publisher/queue', [
 			$tab.find('[data-queue-status]').removeClass('active');
 			$(this).addClass('active');
 			clearSelection();
+			Bar.listChanged();
 			Queue.load();
 		});
 		// A filter applies as soon as it changes; text and dates wait for the end of the typing.
@@ -2134,6 +2163,7 @@ define('admin/plugins/feed-publisher/queue', [
 					$tab.find('[data-queue-filters]').get(0).reset();
 					current.page = 1;
 					clearSelection();
+					Bar.listChanged();
 					Queue.load();
 					break;
 				case 'refresh': Queue.load({ reloadOptions: true }); break;
@@ -2164,6 +2194,13 @@ define('admin/plugins/feed-publisher/queue', [
 		});
 		$tab.on('click', '[data-bulk]', function () {
 			runBulk($(this).attr('data-bulk'));
+		});
+		// Choosing a category asks for the confirmation; the list then goes back to its name.
+		$tab.on('change', '[data-bulk-cid]', async function () {
+			if (this.value) {
+				await runBulk('category');
+				this.value = '';
+			}
 		});
 		$tab.on('click', '[data-item-action]', function () {
 			act($(this).attr('data-item-action'), $(this).closest('.fp-item').attr('data-key'));

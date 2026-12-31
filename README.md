@@ -69,8 +69,9 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 
 - One tab per state: new, held, scheduled, in moderation, published, failed, ignored. Search, filters by feed, category and dates.
 - On each card: destination, category, bot, tags. Exact preview, publication, scheduling, hold, bulk actions, catch-up over a period, keyboard shortcuts (H key).
+- The tabs, the states and the actions stay on screen when you go down the list; a button brings the filters back.
 - **Edit** opens the title and the Markdown text in the ACP, with formatting buttons (bold, link, list, table...) and Ctrl + B, I and K; "Back to the template" undoes the changes.
-- **Post with my account** opens the forum's composer, already filled in.
+- **My account** opens the forum's composer, already filled in, to post with your own account.
 - One decision per article, even with several people or several processes.
 - Duplicate check (setting): a topic of the forum with the same link or the same title is reported before publishing; in automatic mode the article waits in the failed tab.
 
@@ -132,7 +133,7 @@ Only an administrator adds a bot, also through the import of a configuration: th
 - **Content of the web cleaned** by an allow list, converted to Markdown, then cleaned once more by NodeBB.
 - **Trapped pages and feeds** read in a separate thread, with limits on size, time, nesting and memory: they do not block the forum.
 - **Rights checked again by the server** on every action. A scheduled publication uses the rights of the last person who changed it.
-- A small script is loaded on the pages of the forum. It shows the link of the avatar menu only to the people the server names (this link gives no right), and serves "Post with my account": there, it does nothing without a valid token in the address, and removes it at once.
+- A small script is loaded on the pages of the forum. It shows the link of the avatar menu only to the people the server names (this link gives no right), and serves the "My account" button: there, it does nothing without a valid token in the address, and removes it at once.
 
 Found a vulnerability? Do not open a public issue: use "Report a vulnerability" in the Security tab of the GitHub repository.
 

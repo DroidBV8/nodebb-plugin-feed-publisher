@@ -72,6 +72,7 @@
 	],
 	"modules": {
 		"../admin/plugins/feed-publisher.js": "./public/admin.js",
+		"../admin/plugins/feed-publisher/bar.js": "./public/bar.js",
 		"../admin/plugins/feed-publisher/common.js": "./public/common.js",
 		"../admin/plugins/feed-publisher/feeds.js": "./public/feeds.js",
 		"../admin/plugins/feed-publisher/queue.js": "./public/queue.js",

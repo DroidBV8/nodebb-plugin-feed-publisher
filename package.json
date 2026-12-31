@@ -1,6 +1,6 @@
 {
   "name": "nodebb-plugin-feed-publisher",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Publish RSS and Atom feed articles as NodeBB topics or replies: curation queue in the ACP, templates, scheduling, checked or hosted images, access by group.",
   "main": "library.js",
   "repository": {

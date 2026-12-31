@@ -14,7 +14,8 @@
 define('admin/plugins/feed-publisher', [
 	'api', 'alerts', 'modals', 'admin/plugins/feed-publisher/feeds',
 	'admin/plugins/feed-publisher/queue', 'admin/plugins/feed-publisher/templates', 'admin/plugins/feed-publisher/config', 'admin/plugins/feed-publisher/common',
-], function (api, alerts, modals, Feeds, Queue, Templates, Config, common) {
+	'admin/plugins/feed-publisher/bar',
+], function (api, alerts, modals, Feeds, Queue, Templates, Config, common, Bar) {
 	const FeedPublisher = {};
 	const { tx, escapeHtml, errorAlert, API } = common;
 
@@ -468,6 +469,7 @@ define('admin/plugins/feed-publisher', [
 		// (another tab, another admin, the ACP privileges page).
 		$root.on('shown.bs.tab', '[data-bs-toggle="tab"]', function () {
 			const what = $(this).attr('data-load');
+			Bar.tabShown();
 			if (what === 'dashboard') {
 				loadStatus();
 			} else if (what === 'feeds') {
@@ -536,6 +538,7 @@ define('admin/plugins/feed-publisher', [
 		Queue.init($root);
 		Templates.init($root);
 		Config.init($root);
+		Bar.init($root);
 		$root.on('click', '[data-open-tab]', function () {
 			openTab($(this).attr('data-open-tab'));
 		});

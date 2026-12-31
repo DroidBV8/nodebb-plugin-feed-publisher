@@ -177,7 +177,9 @@ test('two fetches of the same feed at the same moment: one download; a refused o
 	assert.equal(feeds._inFlight.size, 0);
 });
 
-test('age and count limits keep the newest entries', async () => {
+test('age and count limits keep the newest entries', async (t) => {
+	// The fixture has fixed dates (December 2026 and January 2024): so does this test.
+	t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 15) });
 	await settings.save({ ...(await settings.get()), maxArticleAgeDays: 30 });
 	const feed = await newFeed({ maxEntries: 1 });
 	const result = await feeds.fetchFeed(feed.fid, { trigger: 'manual' });

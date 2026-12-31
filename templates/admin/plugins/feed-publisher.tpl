@@ -36,7 +36,7 @@
 		{{{ end }}}
 	</div>
 
-	<ul class="nav nav-pills fp-tabs mb-0 flex-wrap" role="tablist" id="fp-tabs">
+	<ul class="nav nav-pills fp-tabs flex-wrap" role="tablist" id="fp-tabs">
 		<li class="nav-item" role="presentation">
 			<button class="nav-link active" data-bs-toggle="tab" data-bs-target="#fp-dashboard" type="button" role="tab" data-load="dashboard">
 				<i class="fa fa-gauge"></i> {{tx("feed-publisher:tab.dashboard")}}
@@ -91,4 +91,7 @@
 		<!-- IMPORT admin/plugins/feed-publisher/access.tpl -->
 		{{{ end }}}
 	</div>
+
+	<!-- Shown once the page has gone down by about one screen (public/bar.js). -->
+	<button class="btn fp-to-top" type="button" data-to-top aria-label="{{tx("feed-publisher:to-top")}}"><i class="fa fa-arrow-up"></i></button>
 </div>

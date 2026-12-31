@@ -2,6 +2,22 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.9 - 2026-12-31
+
+Easier to read and to scroll in the ACP: nothing changes in the publication, the feeds, the settings or the database.
+
+### Added
+- What is used all the time stays on screen when the page goes down: the tabs of the plugin and, in the queue, the statuses with their counters and the line of the actions. The filters scroll away; a "Filters" button, with the number of active filters, opens them again without losing the place in the list. On a phone or in a low window, only the title stays, as before.
+- A button to go back to the top, shown after about one screen.
+
+### Changed
+- Feeds tab: the health column only shows the state and a few words (HTTP 403, Timeout, Bot check...). The whole message and the number of failures in a row are in a bubble: mouse, finger or keyboard. The columns have fixed widths, with more room for the name of the feed.
+- Queue: the state of an article (scheduled, waiting for a moderator, published, failed) is in a coloured box, with the date in bold.
+- Queue: clearer cards, with more air and their buttons on one line in most states. "Post with my account" becomes "My account" and "Change date" becomes "Schedule" (whole name on hover); nothing else changes in what they do.
+- Queue: the actions on several articles come right after "Select the page", which shows how many are ticked. Choosing a category in the list is enough: it asks for the confirmation, without a second button.
+- Queue: changing the status or the filters from the middle of the list goes back to its first article.
+- French: "Dans 32 min" instead of "Prochaine dans 32 min" for the next fetch.
+
 ## 1.0.8 - 2026-12-31
 
 The number of days is enough: the plugin finds the articles.

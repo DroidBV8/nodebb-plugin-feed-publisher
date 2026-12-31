@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.8.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.9.
 
 ## Principles
 
@@ -63,6 +63,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `lib/controllers.js` | Renders the ACP page for the level of the person |
 | `lib/api.js` | Routes `/api/v3/plugins/feed-publisher/...` |
 | `public/admin.js` | Behaviour of the ACP page (AMD module) |
+| `public/bar.js` | What stays on screen when the page goes down: heights of the fixed bars (given to `scss/admin.scss`), "Filters" button of the queue, button back to the top; nothing stored |
 | `public/common.js` | Tools shared in the ACP (translation, escaping, dates, tag field as pills with autocompletion) |
 | `public/feeds.js` | Feeds tab (relative dates refreshed every 30 s while the tab is shown, nothing stored) |
 | `public/queue.js` | Queue tab, "Edit" window; values of the undecided cards kept in `sessionStorage` (never in the database) |

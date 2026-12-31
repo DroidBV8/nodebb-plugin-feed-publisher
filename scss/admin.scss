@@ -1,4 +1,8 @@
 // Feed Publisher ACP styles. Only what Bootstrap utilities cannot express.
+
+// Room for the bars that stay on screen (same condition as ROOM in public/bar.js).
+$fp-fixed-bar: "(min-width: 768px) and (min-height: 560px)";
+
 .feed-publisher {
 	.fp-field .form-text { margin-top: 0.125rem; }
 	.fp-input-number { max-width: 12rem; }
@@ -41,18 +45,31 @@
 		.nav-link .fa { margin-right: 0.125rem; }
 	}
 
-	// Feeds tab. The form opens below the sticky header of the page, buttons included.
-	[data-feeds-form-card] { scroll-margin-top: 6rem; }
+	// What the page goes to by itself stops under the bars that stay on screen.
+	[data-feeds-form-card], [data-catchup-card], [data-feeds-opml-card] { scroll-margin-top: calc(var(--fp-over, 5rem) + 0.5rem); }
+	[data-queue-start] { scroll-margin-top: var(--fp-over, 5rem); }
 	.fp-feeds-table {
-		.fp-col-handle { width: 1.5rem; }
-		.fp-col-name { min-width: 9rem; }
+		// Fixed widths: a long name or message never moves the other columns.
+		// Too narrow (phone): the table scrolls sideways.
+		table-layout: fixed;
+		min-width: 44rem;
+		.fp-col-handle { width: 1.75rem; }
+		.fp-col-health { width: 6.5rem; }
+		.fp-col-fetch { width: 7rem; }
+		.fp-col-articles { width: 14rem; }
+		.fp-col-actions { width: 5rem; }
+		td { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+		.fp-short-danger { color: var(--fp-danger-text, #b02a37); }
+		.fp-short-warning { color: var(--bs-warning-text-emphasis); }
+		.fp-health { border: 0; cursor: help; }
+		.fp-health.text-bg-light { border: 1px solid var(--bs-border-color); }
 		th { font-weight: 600; vertical-align: bottom; }
 		.fp-drag { cursor: grab; }
 		// Disabled feed: only its information is dimmed. Never the row nor the cell of
 		// the actions, or the menu would be see-through and pass under the next row.
-		.fp-feed-off > td:not(:last-child) { opacity: 0.75; }
+		.fp-feed-off > td:not(.fp-col-health, :last-child) { opacity: 0.75; }
 		// Counters line up from one feed to the next: same width, tabular figures.
-		.fp-counts { gap: 0.5rem; }
+		.fp-counts { gap: 0.25rem; justify-content: space-between; }
 		.fp-count { min-width: 3rem; }
 		.fp-count-value { font-size: 1rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 		.fp-rate-bar { height: 0.375rem; margin: 0.375rem 0 0.25rem; }
@@ -63,9 +80,53 @@
 
 	// Queue tab.
 	.fp-status-pills .nav-link { padding: 0.25rem 0.625rem; font-size: 0.8125rem; }
-	.fp-item { scroll-margin: 4rem; }
+	.fp-status-pills, .fp-queue-filters { margin-bottom: 1rem; }
+	.fp-bulk { margin-bottom: 0.5rem; }
+	// Same room for "Select the page" and "12 selected".
+	.fp-bulk [data-queue-select-label] { min-width: 6.5rem; }
+	.fp-bulk-category { width: 8.5rem; }
+	.fp-filters-toggle, .fp-bulk-empty { display: none !important; }
+	.fp-item { scroll-margin: calc(var(--fp-over, 4rem) + 0.5rem) 0 1rem; }
+	// Cards of the queue: more air than the other tiles, a light shadow, and the
+	// buttons on their own line, across the card.
+	.card.fp-item.fp-item.fp-item.fp-item {
+		margin-bottom: 0.875rem;
+		border-radius: 0.5rem;
+		background-color: var(--fp-item-bg, #fff);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+		> .card-body { padding: 0.875rem; }
+	}
+	.fp-item-actions {
+		gap: 0.3125rem;
+		margin-top: 0.75rem;
+		padding-top: 0.625rem;
+		border-top: 1px solid var(--bs-border-color);
+		.btn:not(:focus-visible) { box-shadow: none; }
+	}
+	.fp-skip {
+		--bs-btn-color: var(--fp-danger-text, #b02a37);
+		--bs-btn-hover-color: var(--fp-danger-text, #b02a37);
+		--bs-btn-active-color: var(--fp-danger-text, #b02a37);
+		--bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+		--bs-btn-active-bg: var(--bs-danger-bg-subtle);
+	}
+	// State of an article: colours of the theme, light and dark.
+	.fp-state {
+		display: flex;
+		align-items: baseline;
+		gap: 0.375rem;
+		width: fit-content;
+		max-width: 100%;
+		margin-top: 0.375rem;
+		padding: 0.125rem 0.5rem;
+		border-width: 1px;
+		border-style: solid;
+		border-radius: var(--bs-border-radius);
+		overflow-wrap: anywhere;
+		a { color: inherit; text-decoration: underline; }
+	}
 	.fp-item.fp-focus { outline: 2px solid var(--bs-primary); }
-	.fp-thumb { width: 96px; height: 64px; object-fit: cover; flex-shrink: 0; }
+	.fp-thumb { width: 96px; height: 64px; object-fit: cover; flex-shrink: 0; border-radius: 0.375rem; }
 	.fp-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 	.fp-changed { font-size: 0.6875rem; vertical-align: middle; }
 
@@ -87,9 +148,121 @@
 	}
 }
 
-[data-bs-theme="dark"] .feed-publisher { --fp-tile-bg: #262a2f; --fp-tile-muted: 156, 163, 170; }
+[data-bs-theme="dark"] .feed-publisher {
+	--fp-tile-bg: #262a2f;
+	--fp-item-bg: #262a2f;
+	--fp-tile-muted: 156, 163, 170;
+	--fp-danger-text: #ea868f;
+	--fp-round-bg: #343a40;
+	--fp-round-hover: #495057;
+	--fp-round-text: #dee2e6;
+	--fp-round-border: #495057;
+}
 // Light buttons are white on the tiles, like the fields: their own grey melts into the background.
 [data-bs-theme="light"] .feed-publisher .card .btn-light:not(:hover, :active, .active) { background-color: var(--bs-body-bg); }
+// The cards of the queue are white themselves: their buttons are light grey.
+[data-bs-theme="light"] .feed-publisher .card.fp-item .btn-light:not(:hover, :active, .active) { background-color: #f1f3f5; border-color: #f1f3f5; }
+
+// Bubble of the health column: dark in both themes, one line per information.
+.feed-publisher .fp-tip {
+	--bs-tooltip-bg: #000;
+	--bs-tooltip-color: #fff;
+	--bs-tooltip-opacity: 1;
+	--bs-tooltip-max-width: 16rem;
+	.tooltip-inner { text-align: left; white-space: pre-line; border: 1px solid #5c636a; }
+}
+
+// Back to top: under the windows and the notifications of NodeBB.
+.feed-publisher .fp-to-top {
+	position: fixed;
+	right: 1.5rem;
+	bottom: 1.5rem;
+	z-index: 900;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border-radius: 50%;
+	background-color: var(--fp-round-bg, #fff);
+	color: var(--fp-round-text, #212529);
+	border: 1px solid var(--fp-round-border, #ced4da);
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.2s, visibility 0.2s;
+	&.fp-shown { opacity: 1; visibility: visible; }
+	&:hover, &:active { background-color: var(--fp-round-hover, #e9ecef); color: var(--fp-round-text, #212529); }
+	// Above the menu bar that NodeBB puts at the bottom of small screens.
+	@media (max-width: 991.98px) { bottom: 5rem; right: 1rem; }
+}
+
+// Background of the bars: a little wider than the cards, so that neither their
+// border nor their shadow shows on the sides, and a little under the bar above, so
+// that no line shows between two bars at any zoom. Moves nothing.
+.feed-publisher {
+	.acp-page-main-header, .fp-tabs, .fp-status-pills, .fp-bulk, .fp-queue-filters.fp-open {
+		&::before {
+			content: "";
+			position: absolute;
+			z-index: -1;
+			inset: -0.25rem -0.5rem 0;
+			background-color: var(--bs-body-bg);
+		}
+	}
+	// The title has a line under it: covered with the rest, then drawn again above.
+	.acp-page-main-header::before { bottom: -1px; }
+	.acp-page-main-header::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: auto 0 -1px;
+		height: 1px;
+		background-color: var(--bs-border-color);
+	}
+	// In a phone or a low window, only the title stays: the others are ordinary blocks.
+	@media not all and #{$fp-fixed-bar} {
+		.fp-tabs::before, .fp-status-pills::before, .fp-bulk::before { display: none; }
+	}
+}
+
+// Bars that stay on screen, one under the other (heights: public/bar.js).
+// The padding is taken back from the margins, so that
+// nothing moves at the top of the page.
+@media #{$fp-fixed-bar} {
+	.feed-publisher {
+		.fp-tabs, .fp-status-pills, .fp-bulk { position: sticky; }
+		.fp-tabs { top: var(--fp-top-tabs, 4rem); z-index: 23; padding: 0.375rem 0; margin: -0.375rem 0; }
+		.fp-status-pills { top: var(--fp-top-status, 7rem); z-index: 22; padding-bottom: 0.375rem; margin-bottom: 0.625rem; }
+		.fp-bulk { top: var(--fp-top-bulk, 10rem); z-index: 21; padding: 0.125rem 0 0.375rem; margin: -0.125rem 0 0.125rem; }
+		&.fp-tabs-held:not(:has(#fp-queue.active)) .fp-tabs::before,
+		&.fp-bulk-held .fp-bulk::before { box-shadow: 0 1px 0 var(--bs-border-color); }
+
+		// Its room is kept: the bar does not move when the button appears.
+		.fp-filters-toggle {
+			display: block !important;
+			visibility: hidden;
+			padding-left: 0.5rem;
+			border-left: 1px solid var(--bs-border-color);
+		}
+		.fp-bulk-empty .fp-filters-toggle { padding-left: 0; border-left: 0; }
+		&.fp-bulk-held .fp-filters-toggle { visibility: visible; }
+		// Nothing but the button: takes no room, seen only once held.
+		.fp-bulk-empty { display: flex !important; height: 2.5rem; margin: 0 0 -2.5rem; visibility: hidden; }
+		&.fp-bulk-held .fp-bulk-empty { visibility: visible; }
+
+		.fp-queue-filters.fp-open {
+			position: sticky;
+			top: var(--fp-bar);
+			z-index: 20;
+			padding-bottom: 0.75rem;
+			margin-bottom: 0.25rem;
+			&::before { box-shadow: 0 1px 0 var(--bs-border-color); }
+		}
+
+		// Keyboard: a field reached with Tab is not left behind the bars.
+		.tab-pane:not(#fp-queue), .fp-queue-list, [data-catchup-card] {
+			a, button, input, select, textarea { scroll-margin-top: calc(var(--fp-over, 5rem) + 0.5rem); }
+		}
+	}
+}
 
 // NodeBB shows this menu even to people who may not open it (see markAdminPage in lib/access.js).
 // Found by its links: the phone menu has other ids than the screen menu.
@@ -136,8 +309,8 @@ body:has(.feed-publisher) .modal {
 		.btn { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
 	}
 	.feed-publisher {
-		.fp-item > .card-body { flex-wrap: wrap; }
-		.fp-item > .card-body > .flex-grow-1 { flex-basis: 100%; }
+		.fp-item-top { flex-wrap: wrap; }
+		.fp-item-top > .flex-grow-1 { flex-basis: 100%; }
 		// A bot takes two lines: its name, then who can use it and the buttons.
 		.fp-bots tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--bs-border-color); }
 		.fp-bots td { border: 0; }

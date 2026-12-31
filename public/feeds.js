@@ -15,8 +15,8 @@
  */
 
 define('admin/plugins/feed-publisher/feeds', [
-	'api', 'alerts', 'bootbox', 'Sortable', 'admin/plugins/feed-publisher/common', 'admin/plugins/feed-publisher/topics',
-], function (api, alerts, bootbox, Sortable, common, Topics) {
+	'api', 'alerts', 'bootbox', 'bootstrap', 'Sortable', 'admin/plugins/feed-publisher/common', 'admin/plugins/feed-publisher/topics',
+], function (api, alerts, bootbox, bootstrap, Sortable, common, Topics) {
 	const Feeds = {};
 	const { tx, escapeHtml, errorAlert, API } = common;
 	const SortableLib = Sortable && Sortable.default ? Sortable.default : Sortable;
@@ -32,6 +32,7 @@ define('admin/plugins/feed-publisher/feeds', [
 	let sortable = null;
 	let opmlEntries = [];
 	let timesTimer = null;
+	const tips = [];
 
 	function link(url, text) {
 		if (!/^https?:\/\//i.test(url || '')) {
@@ -48,17 +49,54 @@ define('admin/plugins/feed-publisher/feeds', [
 
 	const HEALTH_CLASS = { ok: 'success', pending: 'secondary', failing: 'warning', dead: 'danger', disabled: 'light border' };
 
-	async function healthCell(feed) {
-		const label = await tx('health.' + feed.health, [feed.failures]);
-		let html = '<span class="badge text-bg-' + HEALTH_CLASS[feed.health] + '">' + escapeHtml(label) + '</span>';
+	/** What is wrong with a feed: a few words for the list, everything for the bubble. */
+	async function healthNote(feed) {
 		if (feed.lastStatus === 'error' && feed.lastErrorCode) {
-			const reason = await tx('fetch-error.' + feed.lastErrorCode);
-			html += '<div class="text-xs text-danger mt-1">' + escapeHtml(reason) +
-				(feed.lastErrorDetail ? ' <span class="text-secondary">(' + escapeHtml(feed.lastErrorDetail) + ')</span>' : '') + '</div>';
-		} else if (feed.lastRefusedCount) {
-			html += '<div class="text-xs text-warning-emphasis mt-1">' + (await tx('feeds.refused', [feed.lastRefusedCount])) + '</div>';
+			const code = feed.lastErrorCode;
+			const [short, reason, failures] = await Promise.all([
+				common.text('fetch-error-short.' + code, [feed.lastErrorDetail || '']), common.text('fetch-error.' + code),
+				feed.failures ? common.text('health.failures', [feed.failures]) : '',
+			]);
+			return {
+				tone: 'danger',
+				short: short.trim(),
+				full: [reason + (feed.lastErrorDetail ? ' (' + feed.lastErrorDetail + ')' : ''), failures].filter(Boolean).join('\n'),
+			};
 		}
-		return html;
+		if (feed.lastRefusedCount) {
+			const [short, full] = await Promise.all([
+				common.text('feeds.refused-short', [feed.lastRefusedCount]), common.text('feeds.refused', [feed.lastRefusedCount]),
+			]);
+			return { tone: 'warning', short, full };
+		}
+		return null;
+	}
+
+	async function healthCell(feed) {
+		const label = escapeHtml(await common.text(feed.health === 'failing' ? 'health.failing-short' : 'health.' + feed.health));
+		const look = 'badge text-bg-' + HEALTH_CLASS[feed.health];
+		const note = await healthNote(feed);
+		if (!note) {
+			return '<span class="' + look + '">' + label + '</span>';
+		}
+		// A real button: the bubble also opens with a finger or the keyboard.
+		return '<button class="' + look + ' fp-health" type="button" data-fp-tip="' + escapeHtml(note.full) + '">' +
+			'<i class="fa fa-circle-info"></i> ' + label + '</button>' +
+			'<div class="text-xs fp-short-' + note.tone + ' text-truncate mt-1" data-health-short>' + escapeHtml(note.short) + '</div>';
+	}
+
+	/** Bubbles of the health column; those of the previous list leave with it. */
+	function setupTips($rows) {
+		tips.splice(0).forEach(tip => tip.dispose());
+		$rows.find('[data-fp-tip]').each(function () {
+			tips.push(new bootstrap.Tooltip(this, {
+				title: this.getAttribute('data-fp-tip'), // shown as text, never as HTML
+				trigger: 'hover focus',
+				placement: 'bottom',
+				customClass: 'fp-tip',
+				container: $tab.get(0),
+			}));
+		});
 	}
 
 	async function actionsMenu(feed) {
@@ -208,7 +246,7 @@ define('admin/plugins/feed-publisher/feeds', [
 			footer.push('<span class="text-warning-emphasis" title="' + escapeHtml(help) + '">' + escapeHtml(short) + '</span>');
 		}
 		// The block is as wide as its counters, so the bar spans them exactly.
-		return '<td class="text-sm"><div class="d-inline-block">' +
+		return '<td class="text-sm"><div>' +
 			'<div class="d-flex fp-counts" title="' + escapeHtml(more) + '">' + counters.join('') + '</div>' +
 			bar + '</div><div class="text-xs text-secondary">' + footer.join(' · ') + '</div></td>';
 	}
@@ -228,7 +266,7 @@ define('admin/plugins/feed-publisher/feeds', [
 			'<div class="text-xs text-break" title="' + escapeHtml(feed.url) + '">' + link(feed.url, hostOf(feed.url)) + '</div>' +
 			(place ? '<div class="text-xs text-secondary" data-feed-place>' + place + '</div>' : '') +
 			'</td>' +
-			'<td>' + health + '</td>' +
+			'<td class="fp-col-health text-center">' + health + '</td>' +
 			fetch +
 			stats +
 			'<td class="text-end text-nowrap">' + actions + '</td>' +
@@ -254,6 +292,7 @@ define('admin/plugins/feed-publisher/feeds', [
 			});
 			await refreshTimes();
 		}
+		setupTips($rows);
 		setupSortable($rows.get(0));
 	}
 
@@ -857,6 +896,11 @@ define('admin/plugins/feed-publisher/feeds', [
 		}
 		common.bindTags($tab);
 		common.preloadTags();
+		$tab.on('keydown', '[data-fp-tip]', (e) => {
+			if (e.key === 'Escape') {
+				tips.forEach(tip => tip.hide());
+			}
+		});
 		// Relative dates ("Il y a 3 min") follow the clock. The timer stops by
 		// itself once the page has been left (ajaxify replaces the DOM).
 		clearInterval(timesTimer);

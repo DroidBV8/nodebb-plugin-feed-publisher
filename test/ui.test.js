@@ -32,6 +32,24 @@ test('languages: same keys in French and English, every text of the templates ex
 	}
 });
 
+test('feed health: every error has its few words and its full sentence', () => {
+	for (const code of ['fr', 'en-GB']) {
+		const texts = language(code);
+		const errors = Object.keys(texts).filter(key => key.startsWith('fetch-error.'));
+		assert.ok(errors.length > 20);
+		for (const key of errors) {
+			const short = texts[key.replace('fetch-error.', 'fetch-error-short.')];
+			assert.ok(short, `${code}: ${key}`);
+			assert.ok(short.length <= 16, `${code}: "${short}" holds on one line`);
+		}
+	}
+});
+
+test('fixed bars: the script and the style sheet use the same condition', () => {
+	const room = /const ROOM = '([^']+)'/.exec(read('public/bar.js'))[1];
+	assert.ok(read('scss/admin.scss').includes(`$fp-fixed-bar: "${room}"`));
+});
+
 test('cards: one kind of title everywhere, four cards in the feed form', () => {
 	for (const { file, text } of templates) {
 		assert.ok(!/<(fieldset|legend)/.test(text), `${file}: a legend draws over the border of its card`);
@@ -65,5 +83,5 @@ test('disabled feed: neither its row nor its menu is see-through', () => {
 	const start = script.indexOf('<tr data-fid=');
 	assert.ok(start > 0);
 	assert.doesNotMatch(script.slice(start, script.indexOf('</tr>', start)), /opacity/);
-	assert.match(read('scss/admin.scss'), /\.fp-feed-off > td:not\(:last-child\) \{ opacity:/);
+	assert.match(read('scss/admin.scss'), /\.fp-feed-off > td:not\(\.fp-col-health, :last-child\) \{ opacity:/);
 });

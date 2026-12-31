@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.8.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.9.
 
 ## Principes
 
@@ -63,6 +63,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `lib/controllers.js` | Rendu de la page ACP selon le niveau |
 | `lib/api.js` | Routes `/api/v3/plugins/feed-publisher/...` |
 | `public/admin.js` | Comportement de la page ACP (module AMD) |
+| `public/bar.js` | Ce qui reste à l'écran quand on descend dans la page : hauteurs des barres fixes (données à `scss/admin.scss`), bouton « Filtres » de la file, bouton pour remonter en haut ; rien de stocké |
 | `public/common.js` | Outils partagés de l'ACP (traduction, échappement, dates, champ de tags en pastilles avec autocomplétion) |
 | `public/feeds.js` | Onglet Flux (dates relatives rafraîchies toutes les 30 s tant que l'onglet est affiché, rien de stocké) |
 | `public/queue.js` | Onglet File d'attente, fenêtre « Éditer » ; valeurs des cartes non décidées gardées dans `sessionStorage` (jamais en base) |
