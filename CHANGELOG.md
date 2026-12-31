@@ -2,6 +2,25 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.8 - 2026-12-31
+
+The number of days is enough: the plugin finds the articles.
+
+### Added
+- Manual feeds of WordPress sites: their feed only gives the latest articles (10 in general). The plugin now also reads its previous pages, up to the maximum age of the feed or of the settings. After the update, the queue fills once with the articles of this period; those already published or ignored do not come back, and nothing is published by itself.
+- These pages are read in the background, one at a time, when the feed is added, after a restart, when its age changes, then about once a day. Limits: 10 pages, the maximum number of articles, and three quarters of the memory of the queue. A page that fails loses nothing of what was read.
+- Feeds tab: "limited to (date)" when a limit is reached before the maximum age. The "Test" button reads the previous pages too.
+
+### Changed
+- "Entries read per fetch" is now "Maximum articles read per feed", 100 by default instead of 20: it cut the longer feeds, whatever the maximum age. A number other than 20 does not change, nor does the one of a feed. A backup made with the old default value follows the new one.
+- Automatic feeds do not change: first page only, 20 articles at most, since all they read is published.
+- A feed blocked by the bot check of Cloudflare (`cf-mitigated: challenge`) says so, instead of an HTTP error 403: only the owner of the site can allow it, and the plugin does not try to get around it. The other errors 403 keep their message.
+- After "Fetch now", the message counts as new the articles never received before, as the "Received" column does (before, a restart made all those of the first page look new), and gives the number of articles in memory. While the older pages are being read, it says so instead of a number that still grows.
+
+### Fixed
+- Backup and restore: the order of the feeds is restored, backups made before this version included. The feeds that the file does not hold come after. The preview tells when the order changes, even alone.
+- With a full memory, the oldest articles of a feed leave first, no longer the first read.
+
 ## 1.0.7 - 2026-12-31
 
 Videos. Topics already published do not change; the articles already decided (held, scheduled, failed) keep the text they were given.

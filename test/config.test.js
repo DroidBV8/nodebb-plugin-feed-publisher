@@ -113,7 +113,7 @@ test('same forum: values come back, nothing is deleted, one journal entry', asyn
 	assert.deepEqual(view.feeds[0].changes.find(c => c.key === 'cid'), { key: 'cid', type: 'text', from: 'Divers', to: 'Actualités & Tech' });
 	const entries = (await audit.list()).total;
 	const result = await importAll(file, { activate: true });
-	assert.deepEqual(result, { counts: { settings: 2, added: 0, updated: 3 }, problems: [] });
+	assert.deepEqual(result, { counts: { settings: 2, added: 0, updated: 3, order: false }, problems: [] });
 	const after = await feeds.list();
 	assert.equal(after.length, 4);
 	assert.deepEqual([after[0].tags, after[0].cid, after[0].mode, after[0].enabled, after[0].botUsername], ['a, b', 1, 'auto', true, 'revue']);
@@ -290,4 +290,37 @@ test('only an administrator adds a bot, by hand or through a file; a Manager kee
 	await config.apply(file, { digest: seen.digest }, { uid: MANAGER, ip: '' });
 	assert.deepEqual((await bots.list()).map(b => [b.uid, b.level]), [[5, 'manage']]);
 	assert.equal((await feeds.list())[0].botUid, 0);
+});
+
+test('the order of the feeds comes back: known, added and missing feeds', async () => {
+	await fill();
+	const names = async () => (await feeds.list()).map(feed => feed.name);
+	const file = await exported();
+	const [news, bis, revue] = (await feeds.list()).map(feed => feed.fid);
+
+	// Only the order changed: told in the preview, and restored.
+	await feeds.reorder([revue, news, bis], ADMIN);
+	const view = await config.check(file, {}, ADMIN);
+	assert.deepEqual([view.order, view.total], [true, 1]);
+	assert.ok(view.feeds.every(row => row.action === 'same'));
+	const { counts } = await importAll(file);
+	assert.deepEqual(counts, { settings: 0, added: 0, updated: 0, order: true });
+	assert.deepEqual(await names(), ['News', 'News bis', 'Revue']);
+	assert.equal((await config.check(file, {}, ADMIN)).total, 0);
+	assert.equal((await config.check(file, { sections: ['settings'] }, ADMIN)).order, false, 'feeds not chosen');
+
+	// A feed deleted since takes its place again; the ones the file does not know come after.
+	await feeds.remove(news, ADMIN);
+	const more = await feeds.create({ name: 'En plus', url: 'https://plus.example/rss' }, ADMIN);
+	await feeds.reorder([more.fid, revue, bis], ADMIN);
+	await importAll(file);
+	assert.deepEqual(await names(), ['News', 'News bis', 'Revue', 'En plus']);
+
+	// Empty forum: the order of the file, nothing to tell about it.
+	for (const feed of await feeds.list()) {
+		await feeds.remove(feed.fid, ADMIN);
+	}
+	assert.equal((await config.check(file, {}, ADMIN)).order, false);
+	await importAll(file);
+	assert.deepEqual(await names(), ['News', 'News bis', 'Revue']);
 });

@@ -39,6 +39,10 @@ define('admin/plugins/feed-publisher/common', ['translator', 'alerts', 'autocomp
 		return ms ? new Date(ms).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : '';
 	};
 
+	common.formatDay = function (ms) {
+		return ms ? new Date(ms).toLocaleDateString(undefined, { dateStyle: 'short' }) : '';
+	};
+
 	/**
 	 * Field keys listed at the end of a "values refused: a b c" error.
 	 * Works whether the message was translated or not.

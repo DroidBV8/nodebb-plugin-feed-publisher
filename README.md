@@ -60,6 +60,7 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 ### Feeds
 
 - Add, edit, duplicate, drag and drop order, OPML import and export, dry-run test.
+- You choose a number of days, the plugin finds the articles: a WordPress feed only gives its latest ones, so its previous pages are read too (manual feeds, with limits).
 - Health of each feed ("3 min ago", "Next in 27 min") and counters: received, published, ignored, purged. A feed that fails too often is disabled, and administrators and Managers are told.
 - Per feed: category, bot, tags, template, image, frequency, age and number of articles, manual or automatic mode.
 - "Review removed articles" brings back the articles that no longer have a record and that the feed still carries.

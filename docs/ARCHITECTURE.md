@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.7.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.8.
 
 ## Principles
 
@@ -40,6 +40,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `lib/parser.js` | RSS and Atom reading (`rss-parser`, `parseString` only) and normalisation of an article; called only in the separate thread |
 | `lib/sanitize.js` | HTML to safe Markdown (`sanitize-html` allow list, then `turndown`), plain text, first image; identity of an image whatever its variant (`imageKey`) and removal of its copies (`takeLeadImage`, which gives back its caption); captions on the line under their image |
 | `lib/cache.js` | Memory cache of the articles read, bounded in number, per feed, in size and in time |
+| `lib/history.js` | Older pages of a WordPress feed (`?paged=2`...), up to the maximum age: which feeds, when, how far, one at a time in the background |
 | `lib/content.js` | Full text: modes (auto, feed, excerpt), separate bounded memory cache, article page (read by `reader.js`, one at a time) with its image, copy to the database at the decision; copies of the lead image removed from the text |
 | `lib/strip.js` | Takes out of the HTML of an article what is not part of it: author box, Google's "preferred sources" button, blocks of "Elements to remove"; old WordPress captions become real ones (in the separate thread) |
 | `lib/tables.js` | Tables of an article: Markdown table, list, or text for a layout table (in the separate thread) |
@@ -82,7 +83,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `feed-publisher:uploads` | hash | one field per hosted image (file name without `.webp`, so without a dot): `{ tid, uid, size, at }`; `tid` = 0 while no topic shows it |
 | `feed-publisher:feeds` | sorted set | `fid`, score = display order |
 | `feed-publisher:feeds:due` | sorted set | `fid` of the active feeds, score = next fetch |
-| `feed-publisher:feed:{fid}` | hash | settings of the feed and its state (ETag, last fetch and last error, articles set aside at the last reading `lastRefusedCount`, consecutive failures, next fetch) |
+| `feed-publisher:feed:{fid}` | hash | settings of the feed and its state (ETag, last fetch and last error, articles set aside at the last reading `lastRefusedCount`, consecutive failures, next fetch, dates already counted as received `receivedFrom` and `receivedUntil`, date where a limit stopped the reading `limitedTo`) |
 | `feed-publisher:stats:{fid}` | hash | counters: fetches, 304, errors, received, published, ignored, failed, deleted |
 | `feed-publisher:item:{iid}` | hash | record of a decided article (or of a read one, in persistent mode); `imageChoice` = `none` ("without image", 0.4.0), `host` ("Host the image", 0.4.3) or `remote` (remote image while hosting is stopped, 0.5.2); `hostedFile` = hosted image, `imageNote` = why an image was not published (0.4.3); `target`, `targetTid`, `textChoice` (full or excerpt), `longChoice` (answer to "too long") chosen on the card, `reply` = 1 for a reply, `longNote` = `excerpt` when the excerpt replaced the article (0.5.3) |
 | `feed-publisher:items:{status}` | sorted set | `iid` per status: queued, held, scheduled, moderation, published, failed, ignored |
@@ -205,6 +206,17 @@ All HTML or XML from the web is read by `reader.js`, never in the forum's proces
 These limits are fixed in `constants.js` (`READER`), with no setting: it could only weaken the protection. Errors: `too-complex` and `too-slow` come from the content (page tried again after 10 minutes); `reader-busy` and `reader-unavailable` come from the server (`reader.TEMPORARY`) and do not count as a failure of the feed. A module loaded in the thread must never load `nodebb.js`.
 
 The functions on Markdown called in the forum's process (`textLength`, `dropLeadImage`) take a bounded time on a trapped text (test in `test/reader.test.js`).
+
+## Older pages of a feed
+
+Since 1.0.8, a manual feed is read up to its maximum age. The first page is read as before; `lib/history.js` then reads the older ones, for the feeds of WordPress (recognised by their `generator` or their address).
+
+- In the background of each process, which has its own memory: one feed and one page at a time, 1 s between two pages. Neither the queue nor the loop waits for it.
+- When: after the first reading of the feed by the process, when its address, age or number of articles changes, then after 80 % of `cacheTtlHours` (never under 6 h), so that the articles do not leave the memory. A site that gives no older page is asked again after 7 days, an error after 1 h.
+- Limits (`HISTORY` in `constants.js`): 10 pages, 2 minutes, `maxEntriesPerFetch` and `cacheMaxPerFeed` articles, 75 % of the memory cache for all the feeds. The age is also limited by `seenRetentionDays`: beyond, a decided article would come back as a new one.
+- Fetching the first page again does not stop a reading (`id` in `history.js`). It stops when the address, the age or the number of articles changes, or when the copy of the feed is forgotten, then starts again; and during a pause, then goes on with the first fetch after it. The first page and the older ones are stored one after the other (`inTurn()` in `feeds.js`), so that "Received" counts each article once.
+- A page without a new article, or not older than the one before, ends the reading: some sites ignore `paged`.
+- Automatic feeds are left out: everything they read is published.
 
 ## Tidied articles
 

@@ -60,6 +60,7 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 ### Flux
 
 - Ajout, modification, duplication, ordre par glisser-déposer, import et export OPML, test à blanc.
+- Vous choisissez un nombre de jours, le plugin trouve les articles : un flux WordPress ne donne que les derniers, ses pages précédentes sont donc lues aussi (flux manuels, avec des limites).
 - Santé de chaque flux (« Il y a 3 min », « Prochaine dans 27 min ») et compteurs : reçus, publiés, ignorés, purgés. Un flux qui échoue trop souvent est désactivé, et les administrateurs et Gestionnaires sont prévenus.
 - Par flux : catégorie, bot, tags, modèle, image, fréquence, âge et nombre d'articles, mode manuel ou automatique.
 - « Revoir les articles retirés » fait revenir les articles qui n'ont plus de fiche et que le flux contient encore.

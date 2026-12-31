@@ -201,6 +201,12 @@ define('admin/plugins/feed-publisher/feeds', [
 		}
 		footer.push('<button class="btn btn-link btn-sm p-0 align-baseline text-xs" type="button" data-feed-action="entries" data-fid="' + feed.fid + '">' +
 			escapeHtml(await common.text('feeds.in-memory', [feed.cached])) + '</button>');
+		if (feed.limitedTo) {
+			const [short, help] = await Promise.all([
+				common.text('feeds.limited', [common.formatDay(feed.limitedTo)]), common.text('feeds.limited-help'),
+			]);
+			footer.push('<span class="text-warning-emphasis" title="' + escapeHtml(help) + '">' + escapeHtml(short) + '</span>');
+		}
 		// The block is as wide as its counters, so the bar spans them exactly.
 		return '<td class="text-sm"><div class="d-inline-block">' +
 			'<div class="d-flex fp-counts" title="' + escapeHtml(more) + '">' + counters.join('') + '</div>' +
@@ -508,6 +514,12 @@ define('admin/plugins/feed-publisher/feeds', [
 		if (result.finalUrl && result.finalUrl !== $form().find('[name="url"]').val().trim()) {
 			html += '<div class="text-xs mt-1 text-break">' + (await tx('feeds.test-redirect', [result.finalUrl])) + '</div>';
 		}
+		if (result.pages > 1) {
+			html += '<div class="text-xs mt-1">' + (await tx('feeds.test-pages', [result.pages])) + '</div>';
+		}
+		if (result.limitedTo) {
+			html += '<div class="text-xs mt-1">' + escapeHtml(await common.text('feeds.test-limited', [common.formatDay(result.limitedTo)])) + '</div>';
+		}
 		if (result.refused) {
 			html += '<div class="text-xs mt-1">' + (await tx('feeds.refused', [result.refused])) + '</div>';
 		}
@@ -537,6 +549,7 @@ define('admin/plugins/feed-publisher/feeds', [
 				url: url,
 				maxEntries: $f.find('[name="maxEntries"]').val(),
 				maxAgeDays: $f.find('[name="maxAgeDays"]').val(),
+				mode: $f.find('[name="mode"]').val(),
 			});
 			await renderTest(result);
 		} catch (err) {
@@ -571,7 +584,8 @@ define('admin/plugins/feed-publisher/feeds', [
 			await replaceFeed(updated);
 			const name = feed ? feed.name : '#' + fid;
 			if (result.status === 'ok') {
-				alerts.success(await tx('feeds.fetch-ok', [name, result.entries, result.added]));
+				// The number in memory is told once the older pages are read: it still grows before.
+				alerts.success(await tx(result.olderPending ? 'feeds.fetch-older' : 'feeds.fetch-ok', [name, result.received, result.inMemory]));
 			} else if (result.status === 'not-modified') {
 				alerts.success(await tx('feeds.fetch-not-modified', [name]));
 			} else {

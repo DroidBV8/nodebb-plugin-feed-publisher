@@ -230,6 +230,7 @@ define('admin/plugins/feed-publisher', [
 		if (entry.type === 'config') {
 			const parts = await Promise.all((Array.isArray(data.sections) ? data.sections : []).map(name => common.text('config.section.' + name)));
 			return escapeHtml(parts.join(', ')) + ' : ' + escapeHtml(await common.text('config.done', [data.settings, data.added, data.updated])) +
+				(data.order ? ' ' + escapeHtml(await common.text('config.done-order')) : '') +
 				(data.problems ? ' ' + escapeHtml(await common.text('config.done-problems', [data.problems])) : '');
 		}
 		if (['publish', 'skip', 'error', 'purge', 'bot', 'template', 'item'].includes(entry.type)) {

@@ -115,7 +115,10 @@ define('admin/plugins/feed-publisher/config', [
 			// No part chosen: nothing to compare.
 			const result = options.sections.length || !view ?
 				await api.post(API + '/config/check', await requestBody(options)) :
-				{ ...view, chosen: [], settings: { changes: [], ignored: [] }, templates: [], bots: [], feeds: [], total: 0 };
+				{
+					...view, chosen: [], settings: { changes: [], ignored: [] },
+					templates: [], bots: [], feeds: [], order: false, total: 0,
+				};
 			if (mine !== checkSeq || !file) {
 				return;
 			}
@@ -229,7 +232,8 @@ define('admin/plugins/feed-publisher/config', [
 			settings: () => settingsHtml(view.settings),
 			templates: () => listHtml(view.templates, templateKey),
 			bots: () => listHtml(view.bots, botKey),
-			feeds: () => listHtml(view.feeds, fieldKey, true),
+			feeds: async () => (view.order ? '<p class="text-sm mb-1" data-config-order>' + badge('primary', await tx('config.action.update')) +
+				' <span class="fw-semibold">' + escapeHtml(await tx('config.order')) + '</span></p>' : '') + await listHtml(view.feeds, fieldKey, true),
 		};
 		const parts = await Promise.all(SECTIONS.filter(name => file[name] !== undefined).map(async (name) => {
 			const on = options.sections.includes(name);
@@ -282,7 +286,8 @@ define('admin/plugins/feed-publisher/config', [
 			escapeHtml(p.error ? await common.translateText(p.error) : await tx('config.problem.' + p.key)) + '</li>'));
 		bootbox.alert({
 			title: escapeHtml(await tx('config.done-title')),
-			message: '<p data-config-done>' + escapeHtml(await tx('config.done', [result.counts.settings, result.counts.added, result.counts.updated])) + '</p>' +
+			message: '<p data-config-done>' + escapeHtml(await tx('config.done', [result.counts.settings, result.counts.added, result.counts.updated])) +
+				(result.counts.order ? ' ' + escapeHtml(await tx('config.done-order')) : '') + '</p>' +
 				(problems.length ? '<ul class="text-sm">' + problems.join('') + '</ul>' : '') +
 				'<p class="text-sm text-secondary mb-0">' + escapeHtml(await tx('config.done-reload')) + '</p>',
 			// The settings form still shows the old values: saving it would undo the import.

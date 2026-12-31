@@ -161,6 +161,30 @@ test('size limit, timeout, content type and HTTP errors', async () => {
 	await assert.rejects(fetcher.fetchUrl(`${base}/error`, options()), err => err.code === 'http-status' && err.detail === '503');
 });
 
+test('a bot check of Cloudflare has its own code; another 403 keeps the usual one', async () => {
+	let answer = {};
+	const site = http.createServer((req, res) => {
+		res.writeHead(answer.status, answer.headers);
+		res.end('<html><title>Just a moment...</title></html>');
+	});
+	await new Promise(resolve => site.listen(0, '127.0.0.1', resolve));
+	const url = `http://127.0.0.1:${site.address().port}/feed/`;
+	const codeFor = async (status, headers) => {
+		answer = { status, headers };
+		return fetcher.fetchUrl(url, options()).then(() => 'ok', err => `${err.code} ${err.detail}`.trim());
+	};
+	try {
+		assert.equal(await codeFor(403, { 'cf-mitigated': 'challenge' }), 'bot-check');
+		assert.equal(await codeFor(403, { 'CF-Mitigated': ' Challenge' }), 'bot-check');
+		assert.equal(await codeFor(503, { 'cf-mitigated': 'challenge' }), 'bot-check');
+		assert.equal(await codeFor(403, {}), 'http-status 403');
+		assert.equal(await codeFor(403, { server: 'cloudflare', 'cf-ray': 'x' }), 'http-status 403');
+		assert.equal(await codeFor(200, { 'cf-mitigated': 'challenge', 'content-type': 'application/rss+xml' }), 'ok');
+	} finally {
+		site.close();
+	}
+});
+
 test('redirects are followed, limited, and each target is checked again', async () => {
 	const redirected = await fetcher.fetchUrl(`${base}/redirect`, options());
 	assert.equal(redirected.finalUrl, `${base}/feed`);

@@ -150,6 +150,10 @@ before(async () => {
 			res.writeHead(200, { 'content-type': 'application/rss+xml' });
 			return res.end(feedXml(url.slice('/feed'.length)));
 		}
+		if (url === '/challenge.png') {
+			res.writeHead(403, { 'content-type': 'text/html', 'cf-mitigated': 'challenge' });
+			return res.end('<html></html>');
+		}
 		if (url === '/hotlink.png') {
 			if (withReferer) {
 				res.writeHead(403, { 'content-type': 'text/plain' });
@@ -254,6 +258,7 @@ test('check: real image, spy pixel, icon, page, svg, missing, too heavy', async 
 
 test('check: hotlink protection (refused, or a replacement picture) with the forum as Referer', async () => {
 	assert.equal((await images.check(`${base}/hotlink.png`)).state, 'blocked');
+	assert.equal((await images.check(`${base}/challenge.png`)).state, 'blocked', 'bot check of the site');
 	assert.equal((await images.check(`${base}/swap.png`)).state, 'blocked');
 	assert.equal(hits.get('/hotlink.png'), 2, 'one plain read, one with the Referer');
 });

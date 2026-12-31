@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.7.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.8.
 
 ## Principes
 
@@ -40,6 +40,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `lib/parser.js` | Lecture RSS et Atom (`rss-parser`, `parseString` seulement) et normalisation d'un article ; appelé seulement dans le fil séparé |
 | `lib/sanitize.js` | HTML vers Markdown sûr (liste blanche `sanitize-html` puis `turndown`), texte brut, première image ; identité d'une image quelle que soit sa variante (`imageKey`) et retrait de ses copies (`takeLeadImage`, qui rend sa légende) ; légendes sur la ligne sous leur image |
 | `lib/cache.js` | Cache mémoire des articles lus, borné en nombre, par flux, en taille et en durée |
+| `lib/history.js` | Pages plus anciennes d'un flux WordPress (`?paged=2`...), jusqu'à l'âge maximum : quels flux, quand, jusqu'où, une à la fois en arrière-plan |
 | `lib/content.js` | Texte complet : modes (auto, flux, extrait), cache mémoire séparé et borné, page de l'article (lue par `reader.js`, une à la fois) avec son image, copie en base à la décision ; copies de l'image principale retirées du texte |
 | `lib/strip.js` | Retire du HTML d'un article ce qui n'en fait pas partie : encadré de l'auteur, bouton « sources préférées » de Google, blocs de « Éléments à retirer » ; les anciennes légendes de WordPress deviennent de vraies légendes (dans le fil séparé) |
 | `lib/tables.js` | Tableaux d'un article : tableau Markdown, liste, ou texte pour un tableau de mise en page (dans le fil séparé) |
@@ -82,7 +83,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `feed-publisher:uploads` | hash | un champ par image hébergée (nom du fichier sans `.webp`, donc sans point) : `{ tid, uid, size, at }` ; `tid` = 0 tant qu'aucun sujet ne la montre |
 | `feed-publisher:feeds` | sorted set | `fid`, score = ordre d'affichage |
 | `feed-publisher:feeds:due` | sorted set | `fid` des flux actifs, score = prochaine récupération |
-| `feed-publisher:feed:{fid}` | hash | réglages du flux et état (ETag, dernières récupération et erreur, articles écartés à la dernière lecture `lastRefusedCount`, échecs consécutifs, prochaine récupération) |
+| `feed-publisher:feed:{fid}` | hash | réglages du flux et état (ETag, dernières récupération et erreur, articles écartés à la dernière lecture `lastRefusedCount`, échecs consécutifs, prochaine récupération, dates déjà comptées comme reçues `receivedFrom` et `receivedUntil`, date où une limite a arrêté la lecture `limitedTo`) |
 | `feed-publisher:stats:{fid}` | hash | compteurs : récupérations, 304, erreurs, reçus, publiés, ignorés, échecs, supprimés |
 | `feed-publisher:item:{iid}` | hash | fiche d'un article décidé (ou lu, en mode persistant) ; `imageChoice` = `none` (« sans image », 0.4.0) `host` (« Héberger l'image », 0.4.3) ou `remote` (image distante, hébergement arrêté, 0.5.2) ; `hostedFile` = image hébergée, `imageNote` = raison d'une image non publiée (0.4.3) ; `target`, `targetTid`, `textChoice` (complet ou extrait), `longChoice` (réponse à « trop long ») choisis sur la carte, `reply` = 1 pour une réponse, `longNote` = `excerpt` si l'extrait a remplacé l'article (0.5.3) |
 | `feed-publisher:items:{statut}` | sorted set | `iid` par statut : queued, held, scheduled, moderation, published, failed, ignored |
@@ -205,6 +206,17 @@ Tout HTML ou XML venu du web est lu par `reader.js`, jamais dans le process du f
 Limites fixes dans `constants.js` (`READER`), pas de réglage : il ne pourrait qu'affaiblir la protection. Erreurs : `too-complex` et `too-slow` viennent du contenu (page réessayée après 10 minutes) ; `reader-busy` et `reader-unavailable` viennent du serveur (`reader.TEMPORARY`) et ne comptent pas comme un échec du flux. Un module chargé dans le fil ne doit jamais charger `nodebb.js`.
 
 Les fonctions sur du Markdown appelées dans le process du forum (`textLength`, `dropLeadImage`) restent en temps borné sur un texte piégé (test dans `test/reader.test.js`).
+
+## Pages plus anciennes d'un flux
+
+Depuis la 1.0.8, un flux manuel est lu jusqu'à son âge maximum. La première page est lue comme avant ; `lib/history.js` lit ensuite les plus anciennes, pour les flux WordPress (reconnus à leur `generator` ou à leur adresse).
+
+- En arrière-plan de chaque process, qui a sa propre mémoire : un flux et une page à la fois, 1 s entre deux pages. Ni la file ni la boucle n'attendent.
+- Quand : après la première lecture du flux par le process, quand son adresse, son âge ou son nombre d'articles change, puis après 80 % de `cacheTtlHours` (jamais moins de 6 h), pour que les articles ne sortent pas de la mémoire. Un site sans page plus ancienne est interrogé de nouveau après 7 jours, une erreur après 1 h.
+- Limites (`HISTORY` dans `constants.js`) : 10 pages, 2 minutes, `maxEntriesPerFetch` et `cacheMaxPerFeed` articles, 75 % du cache mémoire pour tous les flux. L'âge est aussi borné par `seenRetentionDays` : au-delà, un article décidé reviendrait comme nouveau.
+- Récupérer de nouveau la première page n'arrête pas une lecture (`id` dans `history.js`). Elle s'arrête quand l'adresse, l'âge ou le nombre d'articles change, ou quand la copie du flux est oubliée, puis recommence ; et pendant une pause, puis reprend à la première récupération qui suit. La première page et les plus anciennes sont rangées l'une après l'autre (`inTurn()` dans `feeds.js`), pour que « Reçus » compte chaque article une fois.
+- Une page sans article nouveau, ou pas plus ancienne que la précédente, arrête la lecture : certains sites ignorent `paged`.
+- Les flux automatiques sont laissés de côté : tout ce qu'ils lisent est publié.
 
 ## Articles nettoyés
 

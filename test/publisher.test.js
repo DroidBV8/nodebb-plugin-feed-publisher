@@ -88,6 +88,9 @@ function longFeed() {
 <pubDate>Wed, 02 Dec 2026 10:00:00 GMT</pubDate><content:encoded><![CDATA[${html}]]></content:encoded></item></channel></rss>`;
 }
 
+/** The page /article/missing answers with the bot check of Cloudflare. */
+let botCheck = false;
+
 before(async () => {
 	server = http.createServer((req, res) => {
 		hits.set(req.url, (hits.get(req.url) || 0) + 1);
@@ -100,6 +103,10 @@ before(async () => {
 			return res.end(longFeed());
 		}
 		if (req.url === '/article/missing') {
+			if (botCheck) {
+				res.writeHead(403, { 'content-type': 'text/html', 'cf-mitigated': 'challenge' });
+				return res.end('<html></html>');
+			}
 			res.writeHead(404, { 'content-type': 'text/html' });
 			return res.end('<html><body>Introuvable</body></html>');
 		}
@@ -756,6 +763,11 @@ test('full text "auto": the article page when the feed gives a summary, never th
 	const fallback = await publisher.preview(missing.key, ADMIN_ACTOR);
 	assert.equal(fallback.contentSource, 'feed', 'page unreachable: the feed text');
 	assert.match(fallback.contentNote, /page-error\.http-status, 404/, 'and the preview says why');
+	botCheck = true;
+	const blocked = await publisher.preview(missing.key, ADMIN_ACTOR);
+	botCheck = false;
+	assert.equal(blocked.contentSource, 'feed');
+	assert.match(blocked.contentNote, /page-error\.bot-check\]\]/);
 
 	await settings.save({ ...(await settings.get()), contentMaxKb: 64 });
 	const huge = await byId('huge');
