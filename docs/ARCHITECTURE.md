@@ -2,7 +2,7 @@
 
 [Version française](ARCHITECTURE.fr.md)
 
-How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.9.
+How the plugin is built: its principles, files, database keys, routes and mechanisms. Up to date for version 1.0.10.
 
 ## Principles
 
@@ -65,7 +65,7 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `public/admin.js` | Behaviour of the ACP page (AMD module) |
 | `public/bar.js` | What stays on screen when the page goes down: heights of the fixed bars (given to `scss/admin.scss`), "Filters" button of the queue, button back to the top; nothing stored |
 | `public/common.js` | Tools shared in the ACP (translation, escaping, dates, tag field as pills with autocompletion) |
-| `public/feeds.js` | Feeds tab (relative dates refreshed every 30 s while the tab is shown, nothing stored) |
+| `public/feeds.js` | Feeds tab (relative dates refreshed every 30 s while the tab is shown, nothing stored; the list is read again by itself when a feed is due, never while someone uses it) |
 | `public/queue.js` | Queue tab, "Edit" window; values of the undecided cards kept in `sessionStorage` (never in the database) |
 | `public/markdown.js` | Bar of Markdown buttons of the "Edit" window and its shortcuts; the change is computed apart from the page (`Markdown.edit`), then written as if typed, so that the browser can undo it |
 | `public/topics.js` | Choice of an existing topic (card, editor, feed form): field and search window |
@@ -86,10 +86,10 @@ How the plugin is built: its principles, files, database keys, routes and mechan
 | `feed-publisher:feeds:due` | sorted set | `fid` of the active feeds, score = next fetch |
 | `feed-publisher:feed:{fid}` | hash | settings of the feed and its state (ETag, last fetch and last error, articles set aside at the last reading `lastRefusedCount`, consecutive failures, next fetch, dates already counted as received `receivedFrom` and `receivedUntil`, date where a limit stopped the reading `limitedTo`) |
 | `feed-publisher:stats:{fid}` | hash | counters: fetches, 304, errors, received, published, ignored, failed, deleted |
-| `feed-publisher:item:{iid}` | hash | record of a decided article (or of a read one, in persistent mode); `imageChoice` = `none` ("without image", 0.4.0), `host` ("Host the image", 0.4.3) or `remote` (remote image while hosting is stopped, 0.5.2); `hostedFile` = hosted image, `imageNote` = why an image was not published (0.4.3); `target`, `targetTid`, `textChoice` (full or excerpt), `longChoice` (answer to "too long") chosen on the card, `reply` = 1 for a reply, `longNote` = `excerpt` when the excerpt replaced the article (0.5.3) |
+| `feed-publisher:item:{iid}` | hash | record of a decided article (or of a read one, in persistent mode); `imageChoice` = `none` ("without image", 0.4.0), `host` ("Host the image", 0.4.3) or `remote` (remote image while hosting is stopped, 0.5.2); `hostedFile` = hosted image, `imageNote` = why an image was not published (0.4.3); `target`, `targetTid`, `textChoice` (full or excerpt), `longChoice` (answer to "too long") chosen on the card, `reply` = 1 for a reply, `longNote` = `excerpt` when the excerpt replaced the article (0.5.3); `dripFrom` = chosen start of a drip (1.0.10) |
 | `feed-publisher:items:{status}` | sorted set | `iid` per status: queued, held, scheduled, moderation, published, failed, ignored |
 | `feed-publisher:content:{iid}` | hash | full text of a decided article (`text`, `source` feed or page, `image` = image of the page when the feed has none, 0.4.1), continuations waiting for moderation (`parts`), title and text written in the editor (`customTitle`, `customBody`, `custom` flag on the record); erased once the topic is published |
-| `feed-publisher:items:due`, `:items:all`, `:items:feed:{fid}` | sorted set | scheduled (score = date), all, per feed |
+| `feed-publisher:items:due`, `:items:all`, `:items:feed:{fid}` | sorted set | scheduled (score = date; a whole minute = chosen by hand, otherwise a slot of the drip), all, per feed |
 | `feed-publisher:seen:{fid}` | sorted set | fingerprints of the decided articles, score = date |
 | `feed-publisher:hashes:{fid}` | hash | persistent mode: fingerprint to `iid` |
 | `feed-publisher:topics` | sorted set | `tid` created, score = `iid` |
@@ -123,7 +123,7 @@ A NodeBB notification is sent when a feed dies. NodeBB stores it (`notifications
 | --- | --- | --- |
 | GET | `/status` | Publisher |
 | GET | `/audit` | Publisher |
-| GET, PUT | `/settings` | Manager |
+| GET, PUT | `/settings` | Manager (PUT with `respace`: `ask` returns, without saving, what a new drip interval would give; then `yes` spaces the articles again, `no` keeps their dates) |
 | POST | `/control` | Manager |
 | GET, POST | `/feeds` | Manager |
 | POST | `/feeds/test` | Manager (dry run, nothing is written) |
@@ -138,6 +138,7 @@ A NodeBB notification is sent when a feed dies. NodeBB stores it (`notifications
 | GET | `/feeds/:fid/entries` | Manager |
 | GET | `/queue/options`, `/items` | Publisher |
 | POST | `/items/bulk`, `/items/catchup` | Publisher |
+| GET | `/items/drip` | Publisher (first and last dates of a drip, `from` and `count`) |
 | POST | `/items/clear` | Manager (empties Published, Failed or Ignored) |
 | POST | `/compose/claim` | Publisher (forum script: draft used once, by the account that prepared it) |
 | GET | `/items/:key/preview` | Publisher |

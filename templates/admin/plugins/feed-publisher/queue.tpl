@@ -38,6 +38,14 @@
 				<option value="asc">{{tx("feed-publisher:queue.sort-asc")}}</option>
 			</select>
 		</div>
+		<!-- Scheduled articles only (see updateBulk in queue.js). -->
+		<div class="col-12 col-md-auto d-none" data-planned-filter>
+			<select class="form-select form-select-sm" name="planned" aria-label="{{tx("feed-publisher:queue.planned")}}">
+				<option value="">{{tx("feed-publisher:queue.planned.all")}}</option>
+				<option value="drip">{{tx("feed-publisher:queue.planned.drip")}}</option>
+				<option value="hand">{{tx("feed-publisher:queue.planned.hand")}}</option>
+			</select>
+		</div>
 		<div class="col-12 col-md-auto d-flex flex-wrap gap-2 align-items-center">
 			<button class="btn btn-light btn-sm text-nowrap" type="button" data-queue-action="reset">{{tx("feed-publisher:queue.reset")}}</button>
 			<button class="btn btn-light btn-sm" type="button" data-queue-action="refresh" title="{{tx("feed-publisher:queue.refresh")}}" aria-label="{{tx("feed-publisher:queue.refresh")}}"><i class="fa fa-rotate"></i></button>

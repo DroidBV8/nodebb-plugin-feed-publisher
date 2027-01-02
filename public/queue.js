@@ -490,6 +490,7 @@ define('admin/plugins/feed-publisher/queue', [
 			cid: $f.find('[name="cid"]').val() || '',
 			from: common.dayStart($f.find('[name="from"]').val()) || '',
 			to: common.dayEnd($f.find('[name="to"]').val()) || '',
+			planned: (current.status === 'scheduled' && $f.find('[name="planned"]').val()) || '',
 			sort: $f.find('[name="sort"]').val() || 'desc',
 		};
 	}
@@ -517,8 +518,10 @@ define('admin/plugins/feed-publisher/queue', [
 			if (item.scheduledAt <= Date.now()) {
 				boxes.push(stateBox('primary', 'fa-spinner fa-spin', escapeHtml(await common.text('queue.publishing-now'))));
 			} else {
-				const text = escapeHtml(await common.text('queue.scheduled-at', ['@date@']));
-				boxes.push(stateBox('primary', 'fa-clock', text.replace('@date@', () => '<strong>' + escapeHtml(common.formatDate(item.scheduledAt)) + '</strong>')));
+				// The drip, or a date chosen by someone: only the first follows the interval of the settings.
+				const drip = item.planned === 'drip';
+				const text = escapeHtml(await common.text(drip ? 'queue.scheduled-drip' : 'queue.scheduled-hand', ['@date@']));
+				boxes.push(stateBox('primary', drip ? 'fa-droplet' : 'fa-clock', text.replace('@date@', () => '<strong>' + escapeHtml(common.formatDate(item.scheduledAt)) + '</strong>')));
 			}
 		}
 		if (item.status === 'published' && item.reply && item.pid) {
@@ -979,8 +982,8 @@ define('admin/plugins/feed-publisher/queue', [
 
 	/** "Filters (2)": a filtered list says so, even with its filters out of sight. */
 	async function showFilterCount() {
-		const { q, fid, cid, from, to } = readFilters();
-		const n = [q, fid, cid, from, to].filter(v => v && v !== '0').length;
+		const { q, fid, cid, from, to, planned } = readFilters();
+		const n = [q, fid, cid, from, to, planned].filter(v => v && v !== '0').length;
 		$tab.find('[data-filters-label]').text(await tx('queue.filters') + (n ? ' (' + n + ')' : ''));
 	}
 
@@ -1119,6 +1122,7 @@ define('admin/plugins/feed-publisher/queue', [
 
 	async function updateBulk() {
 		const status = current.status;
+		$tab.find('[data-planned-filter]').toggleClass('d-none', status !== 'scheduled');
 		let visible = 0;
 		$tab.find('[data-bulk-on]').each(function () {
 			const on = $(this).attr('data-bulk-on').split(' ').includes(status);
@@ -1180,10 +1184,18 @@ define('admin/plugins/feed-publisher/queue', [
 			body.overridesByKey = overridesForSelection(concerned);
 		}
 		const count = selectFilter ? data.total : selected.size;
-		const question = await tx('queue.bulk-confirm.' + action, [count]);
-		const confirmed = await new Promise(resolve => bootbox.confirm(escapeHtml(question), resolve));
-		if (!confirmed) {
-			return;
+		if (action === 'publish') {
+			const start = await askDrip(count);
+			if (!start) {
+				return;
+			}
+			body.from = start.from;
+		} else {
+			const question = await tx('queue.bulk-confirm.' + action, [count]);
+			const confirmed = await new Promise(resolve => bootbox.confirm(escapeHtml(question), resolve));
+			if (!confirmed) {
+				return;
+			}
 		}
 		try {
 			const result = await api.post(API + '/items/bulk', body);
@@ -1241,6 +1253,86 @@ define('admin/plugins/feed-publisher/queue', [
 
 	function itemOf(key) {
 		return data.items.find(i => i.key === key);
+	}
+
+	/** Date for a datetime-local field: local time, without seconds. */
+	function localInput(ms) {
+		return new Date(ms - (new Date(ms).getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+	}
+
+	/**
+	 * Starts a drip: now, or from a chosen date. The server tells the first and
+	 * last dates. Resolves to { from } (0: now), or null when cancelled.
+	 */
+	async function askDrip(count) {
+		const t = (key, args) => common.text('drip.' + key, args);
+		const [title, nowLabel, fromLabel, cancel, go, first, last, only, past] = await Promise.all([
+			t('title', [count]), t('now'), t('from'), tx('feeds.form-cancel'), t('go'), t('first'), t('last'), t('only'), tx('error.schedule-past'),
+		]);
+		const tomorrow = new Date();
+		tomorrow.setDate(tomorrow.getDate() + 1);
+		tomorrow.setHours(9, 0, 0, 0);
+		const radio = (value, label, extra) => '<div class="form-check d-flex flex-wrap align-items-center gap-2 mb-2">' +
+			'<input class="form-check-input mt-0" type="radio" name="fp-drip-start" id="fp-drip-' + value + '" value="' + value + '"' + (value === 'now' ? ' checked' : '') + '>' +
+			'<label class="form-check-label" for="fp-drip-' + value + '">' + escapeHtml(label) + '</label>' + (extra || '') + '</div>';
+		return new Promise((resolve) => {
+			let seq = 0;
+			let timer = null;
+			const $dialog = bootbox.dialog({
+				title: escapeHtml(title),
+				message: '<div class="fp-drip">' + radio('now', nowLabel) +
+					radio('date', fromLabel, '<input class="form-control form-control-sm w-auto" type="datetime-local" data-drip-from aria-label="' + escapeHtml(fromLabel) + '"' +
+						' min="' + localInput(Date.now()) + '" value="' + localInput(tomorrow.getTime()) + '">') +
+					'<div class="text-sm mt-3" data-drip-view></div></div>',
+				onEscape: () => resolve(null),
+				buttons: {
+					cancel: { label: escapeHtml(cancel), className: 'btn-light', callback: () => resolve(null) },
+					ok: { label: escapeHtml(go), className: 'btn-primary', callback: () => resolve({ from: chosen() }) },
+				},
+			});
+			const isNow = () => $dialog.find('[name="fp-drip-start"]:checked').val() === 'now';
+			function chosen() {
+				return isNow() ? 0 : (new Date($dialog.find('[data-drip-from]').val()).getTime() || 0);
+			}
+			async function show() {
+				seq += 1;
+				const mine = seq;
+				const from = chosen();
+				const $ok = $dialog.find('.modal-footer .btn-primary').prop('disabled', true);
+				const $view = $dialog.find('[data-drip-view]');
+				if (!isNow() && !(from > Date.now())) {
+					$view.html('<span class="text-danger" data-drip-error>' + escapeHtml(past) + '</span>');
+					return;
+				}
+				try {
+					const plan = await api.get(API + '/items/drip', { from: from, count: count });
+					const every = await t('every', [plan.everyMin]);
+					if (mine !== seq) {
+						return; // another date was chosen meanwhile
+					}
+					const line = (label, at) => '<div>' + escapeHtml(label) + ' <strong>' + escapeHtml(common.formatDate(at)) + '</strong></div>';
+					$view.html(count > 1 ? '<div class="text-secondary mb-1">' + escapeHtml(every) + '</div>' + line(first, plan.first) + line(last, plan.last) : line(only, plan.first));
+					$ok.prop('disabled', false);
+				} catch (err) {
+					if (mine === seq) {
+						$view.empty();
+						errorAlert(err);
+					}
+				}
+			}
+			$dialog.on('hidden.bs.modal', () => {
+				clearTimeout(timer);
+				resolve(null); // closed in another way (page left)
+			});
+			$dialog.on('change', '[name="fp-drip-start"]', show);
+			// Touching the date chooses it.
+			$dialog.on('input focus', '[data-drip-from]', () => {
+				$dialog.find('#fp-drip-date').prop('checked', true);
+				clearTimeout(timer);
+				timer = setTimeout(show, 250);
+			});
+			show();
+		});
 	}
 
 	async function askDate(title, value) {

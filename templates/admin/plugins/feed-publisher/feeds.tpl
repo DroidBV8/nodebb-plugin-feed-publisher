@@ -238,21 +238,23 @@
 	</div>
 
 	<!-- Feed list -->
-	<div class="table-responsive">
-		<table class="table table-sm align-middle fp-feeds-table">
-			<thead>
-				<tr class="text-sm">
-					<th class="fp-col-handle"></th>
-					<th>{{tx("feed-publisher:feeds.col-name")}}</th>
-					<th class="fp-col-health text-center">{{tx("feed-publisher:feeds.col-health")}}</th>
-					<th class="fp-col-fetch">{{tx("feed-publisher:feeds.col-fetch")}}</th>
-					<th class="fp-col-articles">{{tx("feed-publisher:feeds.col-articles")}}</th>
-					<th class="fp-col-actions text-end">{{tx("feed-publisher:feeds.col-actions")}}</th>
-				</tr>
-			</thead>
-			<tbody data-feeds-rows>
-				<tr><td colspan="6" class="text-secondary text-sm">{{tx("feed-publisher:journal.loading")}}</td></tr>
-			</tbody>
-		</table>
+	<div class="card fp-list-card">
+		<div class="table-responsive">
+			<table class="table table-sm align-middle mb-0 fp-feeds-table">
+				<thead>
+					<tr class="text-sm">
+						<th class="fp-col-handle"></th>
+						<th>{{tx("feed-publisher:feeds.col-name")}}</th>
+						<th class="fp-col-health text-center">{{tx("feed-publisher:feeds.col-health")}}</th>
+						<th class="fp-col-fetch">{{tx("feed-publisher:feeds.col-fetch")}}</th>
+						<th class="fp-col-articles">{{tx("feed-publisher:feeds.col-articles")}}</th>
+						<th class="fp-col-actions text-end">{{tx("feed-publisher:feeds.col-actions")}}</th>
+					</tr>
+				</thead>
+				<tbody data-feeds-rows>
+					<tr><td colspan="6" class="text-secondary text-sm">{{tx("feed-publisher:journal.loading")}}</td></tr>
+				</tbody>
+			</table>
+		</div>
 	</div>
 </div>

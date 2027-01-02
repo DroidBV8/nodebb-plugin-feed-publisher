@@ -26,12 +26,25 @@ define('admin/plugins/feed-publisher/feeds', [
 	const OPML_MAX_BYTES = 1024 * 1024;
 	const OPML_BATCH = 100;
 	const TIMES_REFRESH_MS = 30 * 1000;
+	/** The page looks by itself, in what it already holds, for a feed whose time has come. */
+	const WATCH_MS = 10 * 1000;
+	/** Without any news after these tries (2 min), the server is asked once a minute only. */
+	const WATCH_TRIES = 12;
+	/** After some news, a few more looks: the older pages of a feed arrive one by one. */
+	const WATCH_AFTER_NEWS = 3;
 
 	let $tab;
 	let data = { feeds: [], categories: [], defaults: {}, maxFeeds: 0 };
 	let sortable = null;
 	let opmlEntries = [];
 	let timesTimer = null;
+	let ticks = 0;
+	let tries = 0;
+	let more = 0;
+	let asking = false;
+	let dragging = false;
+	let pressed = false; // mouse button (or finger) down on the list; ":active" stays on after a move
+	let changes = 0; // every change of the list made by this page
 	const tips = [];
 
 	function link(url, text) {
@@ -48,6 +61,11 @@ define('admin/plugins/feed-publisher/feeds', [
 	/* ---------- list ---------- */
 
 	const HEALTH_CLASS = { ok: 'success', pending: 'secondary', failing: 'warning', dead: 'danger', disabled: 'light border' };
+
+	/** Plugin paused, as told by the banner of the page (always up to date). */
+	function isPaused() {
+		return !$tab.closest('.feed-publisher').find('[data-banner="paused"]').hasClass('d-none');
+	}
 
 	/** What is wrong with a feed: a few words for the list, everything for the bubble. */
 	async function healthNote(feed) {
@@ -69,6 +87,9 @@ define('admin/plugins/feed-publisher/feeds', [
 			]);
 			return { tone: 'warning', short, full };
 		}
+		if (feed.health === 'pending') {
+			return { full: await common.text(isPaused() ? 'health.pending-paused' : 'health.pending-help') };
+		}
 		return null;
 	}
 
@@ -82,7 +103,7 @@ define('admin/plugins/feed-publisher/feeds', [
 		// A real button: the bubble also opens with a finger or the keyboard.
 		return '<button class="' + look + ' fp-health" type="button" data-fp-tip="' + escapeHtml(note.full) + '">' +
 			'<i class="fa fa-circle-info"></i> ' + label + '</button>' +
-			'<div class="text-xs fp-short-' + note.tone + ' text-truncate mt-1" data-health-short>' + escapeHtml(note.short) + '</div>';
+			(note.short ? '<div class="text-xs fp-short-' + note.tone + ' text-truncate mt-1" data-health-short>' + escapeHtml(note.short) + '</div>' : '');
 	}
 
 	/** Bubbles of the health column; those of the previous list leave with it. */
@@ -307,6 +328,9 @@ define('admin/plugins/feed-publisher/feeds', [
 		sortable = SortableLib.create(el, {
 			handle: '.fp-drag',
 			animation: 150,
+			onStart: () => {
+				dragging = true;
+			},
 			onEnd: saveOrder,
 		});
 	}
@@ -318,23 +342,90 @@ define('admin/plugins/feed-publisher/feeds', [
 		try {
 			const result = await api.put(API + '/feeds/order', { fids: fids });
 			data.feeds = result.feeds;
+			await render(); // a feed may have been fetched during the move
 			alerts.success(await tx('feeds.order-saved'));
 		} catch (err) {
 			errorAlert(err);
 			Feeds.load();
+		} finally {
+			changes += 1;
+			dragging = false; // the list may be drawn again
 		}
 	}
 
 	Feeds.load = async function () {
 		try {
 			data = await api.get(API + '/feeds', {});
+			changes += 1;
 			await render();
 		} catch (err) {
 			errorAlert(err);
 		}
 	};
 
+	/** Someone is using the list: a new drawing would close a menu, a bubble, or lose a click. */
+	function inUse() {
+		return dragging || pressed || !!$tab.get(0).querySelector('[data-feeds-rows] :is(:disabled, .dropdown-menu.show), ' +
+			'[data-feeds-rows] > .sortable-chosen, .fp-tip');
+	}
+
+	/** A feed waits for its first fetch, or its time has come: the server has (or will soon have) news. */
+	function hasDueFeed() {
+		const now = Date.now();
+		return data.feeds.some(feed => feed.enabled && (!feed.lastStatus || (feed.nextFetchAt && feed.nextFetchAt <= now)));
+	}
+
+	/**
+	 * The loop of the server fetches the feeds: the list follows, without a
+	 * reload of the page. Asks only when a feed is due, and keeps nothing more
+	 * than the list already shown.
+	 */
+	async function watch() {
+		if (asking || isPaused() || inUse()) {
+			return;
+		}
+		if (hasDueFeed()) {
+			tries += 1;
+			if (tries > WATCH_TRIES && tries % 6 && !more) {
+				return;
+			}
+		} else if (!more) {
+			tries = 0;
+			return;
+		}
+		more = Math.max(0, more - 1);
+		const before = changes;
+		let fresh;
+		asking = true;
+		try {
+			fresh = await api.get(API + '/feeds', {});
+		} catch (err) {
+			return; // connection lost, session ended...: nothing asked by the person, no message
+		} finally {
+			asking = false;
+		}
+		if (changes !== before || inUse() || JSON.stringify(fresh.feeds) === JSON.stringify(data.feeds)) {
+			return;
+		}
+		data = fresh;
+		tries = 0;
+		more = WATCH_AFTER_NEWS;
+		// Keyboard: the same button of the same feed, drawn again.
+		const active = document.activeElement;
+		const row = active && active.closest('[data-feeds-rows] tr[data-fid]');
+		const same = row && ['[data-feed-action="fetch"]', '[data-feed-action="entries"]', '[data-bs-toggle]', '.fp-health', 'a']
+			.find(selector => active.matches(selector));
+		await render();
+		const el = same && $tab.find('[data-feeds-rows] tr[data-fid="' + row.getAttribute('data-fid') + '"]').find(same).get(0);
+		if (el) {
+			el.focus({ preventScroll: true });
+		}
+	}
+
 	function replaceFeed(feed) {
+		changes += 1;
+		tries = 0;
+		more = WATCH_AFTER_NEWS;
 		const index = data.feeds.findIndex(f => String(f.fid) === String(feed.fid));
 		if (index === -1) {
 			data.feeds.push(feed);
@@ -728,6 +819,7 @@ define('admin/plugins/feed-publisher/feeds', [
 				}
 				try {
 					await api.del(API + '/feeds/' + fid, {});
+					changes += 1;
 					data.feeds = data.feeds.filter(f => String(f.fid) !== String(fid));
 					await render();
 					alerts.success(await tx('feeds.deleted'));
@@ -904,6 +996,15 @@ define('admin/plugins/feed-publisher/feeds', [
 		// Relative dates ("Il y a 3 min") follow the clock. The timer stops by
 		// itself once the page has been left (ajaxify replaces the DOM).
 		clearInterval(timesTimer);
+		pressed = false;
+		dragging = false;
+		$tab.on('pointerdown', '[data-feeds-rows]', () => {
+			pressed = true;
+		});
+		// Released anywhere, or taken over by a move of the list.
+		$(window).off('.fpFeeds').on('pointerup.fpFeeds pointercancel.fpFeeds dragend.fpFeeds blur.fpFeeds', () => {
+			pressed = false;
+		});
 		timesTimer = setInterval(() => {
 			if (!$tab || !document.body.contains($tab.get(0))) {
 				clearInterval(timesTimer);
@@ -911,9 +1012,13 @@ define('admin/plugins/feed-publisher/feeds', [
 				return;
 			}
 			if ($tab.hasClass('active') && !document.hidden) {
-				refreshTimes();
+				ticks += 1;
+				if (ticks % (TIMES_REFRESH_MS / WATCH_MS) === 0) {
+					refreshTimes();
+				}
+				watch();
 			}
-		}, TIMES_REFRESH_MS);
+		}, WATCH_MS);
 		$tab.on('click', '[data-feeds-action]', function () {
 			switch ($(this).attr('data-feeds-action')) {
 				case 'new': openForm(null); break;

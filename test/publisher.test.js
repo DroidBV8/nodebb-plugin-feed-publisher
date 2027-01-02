@@ -490,6 +490,102 @@ test('scheduling, drip spacing and the due loop; test mode publishes nothing', a
 	assert.equal((await items.counts()).published, 2);
 });
 
+test('drip: a new interval spaces the scheduled articles again, never the dates chosen by hand', async () => {
+	const MINUTE = 60000;
+	const { feed, list } = await feedWithArticles();
+	const make = async (n, at) => (await items.materialize({
+		fid: feed.fid, hash: String(n).repeat(64).slice(0, 64), title: `A${n}`, link: `https://a.example/${n}`, excerpt: '', image: '',
+	}, { status: 'scheduled', scheduledAt: at, decidedBy: ADMIN, decidedLevel: 'admin' })).iid;
+	const dates = async iids => Promise.all(iids.map(async iid => (await items.getStored(iid)).scheduledAt));
+
+	// A date chosen by hand: a whole minute, the same one or the next.
+	const wanted = Date.now() + (10 * 24 * 60 * MINUTE) + 1234;
+	const hand = await publisher.schedule(list.items[0].key, wanted, ADMIN_ACTOR);
+	const handAt = (await dates([hand.iid]))[0];
+	assert.equal(handAt % MINUTE, 0);
+	assert.ok(Math.abs(handAt - wanted) < MINUTE);
+	// The drip does not wait for it, and is never on a whole minute.
+	await publisher.bulk({ action: 'publish', keys: [list.items[1].key] }, ADMIN_ACTOR);
+	const [first] = (await items.list({ status: 'scheduled', sort: 'asc' })).items;
+	assert.ok(first.scheduledAt < Date.now() + (2 * MINUTE), 'next slot of the drip, not after the 10 days');
+	assert.notEqual(first.scheduledAt % MINUTE, 0);
+
+	await publisher.skip(first.key, ADMIN_ACTOR);
+
+	const start = Date.now() + (3 * MINUTE) + 7;
+	const drip = [await make(1, start), await make(2, start + (5 * MINUTE)), await make(3, start + (10 * MINUTE))];
+	const before = await dates(drip);
+	const plan = await publisher.respacePlan(30);
+	assert.deepEqual(await dates(drip), before, 'nothing moves by itself');
+	assert.deepEqual([plan.total, plan.count, plan.moved, plan.hand, plan.later], [4, 3, 2, 1, false]);
+	assert.deepEqual(plan.first, { from: start, to: start }, 'sooner than one interval: the first one keeps its date');
+	assert.equal((await publisher.respace(30, ADMIN_ACTOR)).count, 2);
+	const after = await dates(drip);
+	assert.deepEqual([after[0], after[1] - after[0], after[2] - after[1]], [start, 30 * MINUTE, 30 * MINUTE]);
+	assert.equal(after[2], plan.last.to, 'as announced');
+	assert.equal((await publisher.respace(30, ADMIN_ACTOR)).count, 0, 'twice: nothing more');
+	assert.equal(await db.sortedSetScore(keys.itemsDue(), drip[2]), after[2]);
+	assert.equal(await db.sortedSetScore(keys.itemsByStatus('scheduled'), drip[2]), after[2]);
+
+	// Moved, published or removed since it was read: left as it is.
+	assert.equal(await items.moveDate(drip[0], 12345, Date.now()), false);
+	await publisher.skip(String(drip[1]), ADMIN_ACTOR);
+	assert.equal(await items.moveDate(drip[1], after[1], Date.now()), false);
+	assert.equal(await db.isSortedSetMember(keys.itemsDue(), drip[1]), false);
+
+	// One article left, far away: it comes one (shorter) interval from now.
+	await publisher.skip(String(drip[0]), ADMIN_ACTOR);
+	const one = await publisher.respacePlan(10);
+	assert.deepEqual([one.count, one.moved], [1, 1]);
+	assert.ok(Math.abs(one.first.to - (Date.now() + (10 * MINUTE))) < 5000);
+	// One about to leave: not touched, and the next one follows it.
+	const leaving = Date.now() + 40000;
+	const soon = await make(4, leaving % MINUTE ? leaving : leaving + 1);
+	const [soonAt] = await dates([soon]);
+	assert.equal((await publisher.respace(300, ADMIN_ACTOR)).count, 1);
+	assert.deepEqual(await dates([soon, drip[2]]), [soonAt, soonAt + (300 * MINUTE)]);
+	assert.deepEqual(await dates([hand.iid]), [handAt], 'chosen by hand: never moved');
+	assert.deepEqual((await items.list({ status: 'scheduled', planned: 'hand' })).items.map(i => [i.iid, i.planned]), [[hand.iid, 'hand']]);
+	assert.deepEqual((await items.list({ status: 'scheduled', planned: 'drip', sort: 'asc' })).items.map(i => i.iid), [soon, drip[2]]);
+	assert.equal((await items.list({ status: 'held', planned: 'drip' })).filter.planned, '', 'only for the scheduled articles');
+});
+
+test('drip from a chosen date: keeps its start, and does not hold back what starts now', async () => {
+	const MINUTE = 60000;
+	const { feed, list } = await feedWithArticles();
+	const extra = async n => String((await items.materialize({
+		fid: feed.fid, hash: String(n).repeat(64).slice(0, 64), title: `A${n}`, link: `https://a.example/${n}`, excerpt: '', image: '',
+	}, { status: 'held', decidedBy: ADMIN, decidedLevel: 'admin' })).iid);
+	const tomorrow = (Math.floor(Date.now() / MINUTE) + (24 * 60)) * MINUTE;
+	const drip = { action: 'publish', from: tomorrow + 4321 };
+	const plan = await publisher.dripPreview({ from: String(drip.from), count: '3' });
+	assert.deepEqual([plan.everyMin, Math.floor(plan.first / MINUTE), plan.last - plan.first], [5, tomorrow / MINUTE, 10 * MINUTE]);
+	const later = [await extra(1), await extra(2), await extra(3)];
+	assert.equal((await publisher.bulk({ ...drip, keys: later }, ADMIN_ACTOR)).done, 3);
+	const dates = async iids => Promise.all(iids.map(async iid => (await items.getStored(iid)).scheduledAt));
+	assert.deepEqual(await dates(later), [0, 5, 10].map(n => tomorrow + 1 + (n * MINUTE)), 'as announced');
+	assert.equal((await publisher.dripPreview({ from: tomorrow, count: 1 })).first, tomorrow + 1 + (15 * MINUTE), 'same start: after them');
+
+	// Started now: not after tomorrow's series.
+	await publisher.bulk({ action: 'publish', keys: list.items.map(i => i.key) }, ADMIN_ACTOR);
+	const now = (await items.list({ status: 'scheduled', sort: 'asc' })).items.slice(0, 2);
+	assert.ok(now[1].scheduledAt < Date.now() + (7 * MINUTE));
+
+	// New interval: the start stays, even when its first article is gone.
+	assert.equal((await publisher.respacePlan(10)).later, true);
+	await publisher.respace(10, ADMIN_ACTOR);
+	assert.deepEqual(await dates(later), [0, 10, 20].map(n => tomorrow + 1 + (n * MINUTE)));
+	await publisher.skip(later[0], ADMIN_ACTOR);
+	await publisher.respace(180, ADMIN_ACTOR);
+	assert.deepEqual(await dates(later.slice(1)), [0, 180].map(n => tomorrow + 1 + (n * MINUTE)));
+
+	// A date chosen by hand afterwards: out of the series.
+	await publisher.update(later[1], { scheduledAt: tomorrow + (600 * MINUTE) }, ADMIN_ACTOR);
+	assert.equal((await items.getStored(later[1])).dripFrom, 0);
+	await assert.rejects(publisher.bulk({ action: 'publish', from: Date.now() - MINUTE, keys: [later[0]] }, ADMIN_ACTOR), /error\.schedule-past/);
+	await assert.rejects(publisher.dripPreview({ from: 1000 }), /error\.schedule-past/);
+});
+
 test('security: whoever changes a scheduled article answers for it, never the rights of someone else', async () => {
 	const { list } = await feedWithArticles();
 	const recorded = async iid => (({ decidedBy, decidedLevel }) => [decidedBy, decidedLevel])(await items.getStored(iid));

@@ -12,16 +12,21 @@
  */
 
 define('admin/plugins/feed-publisher', [
-	'api', 'alerts', 'modals', 'admin/plugins/feed-publisher/feeds',
+	'api', 'alerts', 'bootbox', 'modals', 'admin/plugins/feed-publisher/feeds',
 	'admin/plugins/feed-publisher/queue', 'admin/plugins/feed-publisher/templates', 'admin/plugins/feed-publisher/config', 'admin/plugins/feed-publisher/common',
 	'admin/plugins/feed-publisher/bar',
-], function (api, alerts, modals, Feeds, Queue, Templates, Config, common, Bar) {
+], function (api, alerts, bootbox, modals, Feeds, Queue, Templates, Config, common, Bar) {
 	const FeedPublisher = {};
 	const { tx, escapeHtml, errorAlert, API } = common;
 
 	let $root;
 	const journal = { page: 1, pageCount: 1, type: '' };
 	let accessData = null;
+	/** Dashboard: feeds waiting for their first fetch, looked at again every 10 s, 12 times at most. */
+	const PENDING_MS = 10 * 1000;
+	const PENDING_TRIES = 12;
+	let pendingTimer = null;
+	let savingSettings = false;
 
 	/* ---------- state banners and badges ---------- */
 
@@ -75,6 +80,7 @@ define('admin/plugins/feed-publisher', [
 			}
 			if (status.feeds) {
 				renderFeedSummary(status.feeds);
+				watchPending(status.feeds.pending, status.state, PENDING_TRIES);
 			}
 			if (status.items) {
 				Object.entries(status.items).forEach(([name, n]) => {
@@ -126,6 +132,38 @@ define('admin/plugins/feed-publisher', [
 		$box.html(badges.join(' '));
 	}
 
+	/** The badge "Pending" follows the first fetch of a new feed, without a reload of the page. */
+	function watchPending(pending, state, tries) {
+		clearTimeout(pendingTimer);
+		if (!pending || !tries || (state && state.paused)) {
+			return;
+		}
+		pendingTimer = setTimeout(async () => {
+			const pane = $root.find('#fp-dashboard').get(0);
+			if (!pane || !document.body.contains(pane) || !pane.classList.contains('active')) {
+				return; // the dashboard is read again when it is shown
+			}
+			let left = pending;
+			if (!document.hidden) {
+				try {
+					// Lighter than the whole status, which counts the keys of the database.
+					const { feeds } = await api.get(API + '/feeds', {});
+					const summary = { total: feeds.length };
+					feeds.forEach((feed) => {
+						summary[feed.health] = (summary[feed.health] || 0) + 1;
+					});
+					left = summary.pending || 0;
+					if (left !== pending) {
+						renderFeedSummary(summary);
+					}
+				} catch (err) {
+					return; // nothing asked by the person: no message
+				}
+			}
+			watchPending(left, null, tries - 1);
+		}, PENDING_MS);
+	}
+
 	async function control(action) {
 		try {
 			const result = await api.post(API + '/control', { action: action });
@@ -168,14 +206,67 @@ define('admin/plugins/feed-publisher', [
 			alerts.error(await tx('settings.invalid-form'));
 			return;
 		}
+		if (savingSettings) {
+			return; // a second click while the first one is being answered
+		}
+		savingSettings = true;
 		try {
-			const result = await api.put(API + '/settings', { values: collected.values });
-			alerts.success(await tx(result.changed.length ? 'settings.saved' : 'settings.unchanged'));
+			let result = await api.put(API + '/settings', { values: collected.values, respace: 'ask' });
+			if (result.ask) {
+				// Nothing is saved yet.
+				const answer = await askRespace(result.ask);
+				if (!answer) {
+					alerts.info(await tx('respace.cancelled'));
+					return;
+				}
+				result = await api.put(API + '/settings', { values: collected.values, respace: answer });
+			}
+			let message = await tx(result.changed.length ? 'settings.saved' : 'settings.unchanged');
+			if (result.respaced) {
+				message += ' ' + await tx('respace.done', [result.respaced]);
+			} else if (result.kept) {
+				message += ' ' + await tx('respace.kept');
+			}
+			alerts.success(message);
 			// The space to keep free or the quota may have changed: figures and banners.
 			loadStatus();
 		} catch (err) {
 			errorAlert(err);
+		} finally {
+			savingSettings = false;
 		}
+	}
+
+	/**
+	 * New drip interval, before it is saved: what it would give for the articles
+	 * already scheduled. Resolves to 'yes' (space them again), 'no' (keep their
+	 * dates) or '' (cancelled: nothing is saved).
+	 */
+	async function askRespace(plan) {
+		const t = (key, args) => common.text('respace.' + key, args);
+		const one = plan.count === 1;
+		const [title, intro, now, then, first, last, cancel, keep, go, later, hand] = await Promise.all([
+			t('title'), t('intro', [plan.everyMin, plan.count]), t('now'), t('then'), t(one ? 'only' : 'first'), t('last'),
+			tx('feeds.form-cancel'), t('keep'), t('go'), t('later'), t('hand', [plan.hand]),
+		]);
+		const cell = at => escapeHtml(common.formatDate(at));
+		const row = (label, view) => '<tr><td>' + escapeHtml(label) + '</td><td>' + cell(view.from) + '</td><td><strong>' + cell(view.to) + '</strong></td></tr>';
+		const note = text => '<p class="text-sm text-secondary mt-2 mb-0">' + escapeHtml(text) + '</p>';
+		return new Promise((resolve) => {
+			bootbox.dialog({
+				title: escapeHtml(title),
+				message: '<div data-respace-view><p class="mb-2">' + escapeHtml(intro) + '</p>' +
+					'<table class="table table-sm text-sm mb-0"><thead><tr><th></th><th>' + escapeHtml(now) + '</th><th>' + escapeHtml(then) + '</th></tr></thead><tbody>' +
+					row(first, plan.first) + (one ? '' : row(last, plan.last)) + '</tbody></table>' +
+					(plan.later ? note(later) : '') + (plan.hand ? note(hand) : '') + '</div>',
+				onEscape: () => resolve(''),
+				buttons: {
+					cancel: { label: escapeHtml(cancel), className: 'btn-light', callback: () => resolve('') },
+					keep: { label: escapeHtml(keep), className: 'btn-light', callback: () => resolve('no') },
+					go: { label: escapeHtml(go), className: 'btn-primary', callback: () => resolve('yes') },
+				},
+			}).on('hidden.bs.modal', () => resolve('')); // closed in another way (page left)
+		});
 	}
 
 	/* ---------- journal ---------- */
@@ -258,6 +349,9 @@ define('admin/plugins/feed-publisher', [
 		}
 		if (data.at) {
 			parts.push(escapeHtml(new Date(data.at).toLocaleString()));
+		}
+		if (data.everyMin) {
+			return escapeHtml(await common.text('journal.detail-respace', [data.count, data.everyMin]));
 		}
 		if (data.count !== undefined) {
 			parts.push(escapeHtml(String(data.count)));

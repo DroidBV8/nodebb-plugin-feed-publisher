@@ -2,6 +2,26 @@
 
 Format: one entry per published version, newest first. Versions follow semantic versioning (fix = x.y.Z, compatible addition = x.Y.0, breaking change = X.0.0 with a migration).
 
+## 1.0.10 - 2027-01-02
+
+The drip can start at a chosen date, a new drip interval can be applied to the articles already scheduled, and the list of the feeds follows the server by itself. Nothing changes in the fetching. No migration, and the server keeps nothing more in memory.
+
+### Added
+- Queue: "Publish with the drip" starts now, as before, or from a chosen date. The window shows the interval, and the dates of the first and last articles. A series planned for later does not hold back the articles started now.
+- Settings: when the drip interval changes and articles of the drip would move, the plugin shows their dates before and after, and asks what to do before anything is saved: space them again, keep their dates, or cancel (nothing is saved, and the values typed stay in the page). The order does not change. The next article leaves at most one interval from now, a series planned from a date keeps its start, and a date chosen by hand never moves. When nothing can move, the message says that the scheduled articles keep their dates.
+- Queue, Scheduled tab: each card tells whether the article comes from the drip or was scheduled by hand, and a filter shows only one of the two.
+- "Pending" says in a bubble that the feed is fetched within a minute, or once the plugin resumes when it is paused.
+
+### Fixed
+- Drip: an article scheduled by hand far ahead no longer pushes back the articles published with the drip. They used to wait for it.
+- Feeds tab: a new or enabled feed stayed "Pending" on the page, even once fetched, until "Fetch now" or a change of tab. The list now follows the fetches by itself: health, counters, last and next fetch. The page asks the server only when a feed is due, while the tab is shown, and waits when a menu or a bubble is open or a feed is being moved.
+- Dashboard: the number of pending feeds follows in the same way.
+- French: the text of a feed never fetched ("Jamais") no longer touches the counters, and "goutte-à-goutte" is written the same way everywhere.
+
+### Changed
+- Same cards in every tab: corners, shadow and background. The list of the feeds and the log are now in a card.
+- A date chosen by hand always falls on a whole minute, and a slot of the drip never does: this is how the plugin tells them apart. Only the chosen start of a series is stored, with its articles.
+
 ## 1.0.9 - 2026-12-31
 
 Easier to read and to scroll in the ACP: nothing changes in the publication, the feeds, the settings or the database.

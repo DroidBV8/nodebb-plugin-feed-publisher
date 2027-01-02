@@ -2,7 +2,7 @@
 
 [English version](ARCHITECTURE.md)
 
-Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.9.
+Comment le plugin est construit : ses principes, ses fichiers, ses clés en base, ses routes et ses mécanismes. À jour pour la version 1.0.10.
 
 ## Principes
 
@@ -65,7 +65,7 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `public/admin.js` | Comportement de la page ACP (module AMD) |
 | `public/bar.js` | Ce qui reste à l'écran quand on descend dans la page : hauteurs des barres fixes (données à `scss/admin.scss`), bouton « Filtres » de la file, bouton pour remonter en haut ; rien de stocké |
 | `public/common.js` | Outils partagés de l'ACP (traduction, échappement, dates, champ de tags en pastilles avec autocomplétion) |
-| `public/feeds.js` | Onglet Flux (dates relatives rafraîchies toutes les 30 s tant que l'onglet est affiché, rien de stocké) |
+| `public/feeds.js` | Onglet Flux (dates relatives rafraîchies toutes les 30 s tant que l'onglet est affiché, rien de stocké ; la liste se relit seule quand un flux arrive à échéance, jamais pendant qu'on s'en sert) |
 | `public/queue.js` | Onglet File d'attente, fenêtre « Éditer » ; valeurs des cartes non décidées gardées dans `sessionStorage` (jamais en base) |
 | `public/markdown.js` | Barre de boutons Markdown de la fenêtre « Éditer » et ses raccourcis ; le changement est calculé à part de la page (`Markdown.edit`), puis écrit comme une frappe, pour que le navigateur sache l'annuler |
 | `public/topics.js` | Choix d'un sujet existant (carte, éditeur, formulaire de flux) : champ et fenêtre de recherche |
@@ -86,10 +86,10 @@ Comment le plugin est construit : ses principes, ses fichiers, ses clés en base
 | `feed-publisher:feeds:due` | sorted set | `fid` des flux actifs, score = prochaine récupération |
 | `feed-publisher:feed:{fid}` | hash | réglages du flux et état (ETag, dernières récupération et erreur, articles écartés à la dernière lecture `lastRefusedCount`, échecs consécutifs, prochaine récupération, dates déjà comptées comme reçues `receivedFrom` et `receivedUntil`, date où une limite a arrêté la lecture `limitedTo`) |
 | `feed-publisher:stats:{fid}` | hash | compteurs : récupérations, 304, erreurs, reçus, publiés, ignorés, échecs, supprimés |
-| `feed-publisher:item:{iid}` | hash | fiche d'un article décidé (ou lu, en mode persistant) ; `imageChoice` = `none` (« sans image », 0.4.0) `host` (« Héberger l'image », 0.4.3) ou `remote` (image distante, hébergement arrêté, 0.5.2) ; `hostedFile` = image hébergée, `imageNote` = raison d'une image non publiée (0.4.3) ; `target`, `targetTid`, `textChoice` (complet ou extrait), `longChoice` (réponse à « trop long ») choisis sur la carte, `reply` = 1 pour une réponse, `longNote` = `excerpt` si l'extrait a remplacé l'article (0.5.3) |
+| `feed-publisher:item:{iid}` | hash | fiche d'un article décidé (ou lu, en mode persistant) ; `imageChoice` = `none` (« sans image », 0.4.0) `host` (« Héberger l'image », 0.4.3) ou `remote` (image distante, hébergement arrêté, 0.5.2) ; `hostedFile` = image hébergée, `imageNote` = raison d'une image non publiée (0.4.3) ; `target`, `targetTid`, `textChoice` (complet ou extrait), `longChoice` (réponse à « trop long ») choisis sur la carte, `reply` = 1 pour une réponse, `longNote` = `excerpt` si l'extrait a remplacé l'article (0.5.3) ; `dripFrom` = départ choisi d'un goutte-à-goutte (1.0.10) |
 | `feed-publisher:items:{statut}` | sorted set | `iid` par statut : queued, held, scheduled, moderation, published, failed, ignored |
 | `feed-publisher:content:{iid}` | hash | texte complet d'un article décidé (`text`, `source` feed ou page, `image` = image de la page si le flux n'en a pas, 0.4.1), suites en attente de modération (`parts`), titre et texte écrits dans l'éditeur (`customTitle`, `customBody`, drapeau `custom` sur la fiche) ; effacé une fois le sujet publié |
-| `feed-publisher:items:due`, `:items:all`, `:items:feed:{fid}` | sorted set | planifiés (score = date), tous, par flux |
+| `feed-publisher:items:due`, `:items:all`, `:items:feed:{fid}` | sorted set | planifiés (score = date ; une minute pile = choisie à la main, sinon un créneau du goutte-à-goutte), tous, par flux |
 | `feed-publisher:seen:{fid}` | sorted set | empreintes des articles décidés, score = date |
 | `feed-publisher:hashes:{fid}` | hash | mode persistant : empreinte vers `iid` |
 | `feed-publisher:topics` | sorted set | `tid` créés, score = `iid` |
@@ -123,7 +123,7 @@ Une notification NodeBB est envoyée quand un flux meurt. Elle est stockée par 
 | --- | --- | --- |
 | GET | `/status` | Publieur |
 | GET | `/audit` | Publieur |
-| GET, PUT | `/settings` | Gestionnaire |
+| GET, PUT | `/settings` | Gestionnaire (PUT avec `respace` : `ask` rend, sans rien enregistrer, ce que donnerait un nouvel intervalle du goutte-à-goutte ; puis `yes` espace à nouveau les articles, `no` garde leurs dates) |
 | POST | `/control` | Gestionnaire |
 | GET, POST | `/feeds` | Gestionnaire |
 | POST | `/feeds/test` | Gestionnaire (test à blanc, rien n'est écrit) |
@@ -138,6 +138,7 @@ Une notification NodeBB est envoyée quand un flux meurt. Elle est stockée par 
 | GET | `/feeds/:fid/entries` | Gestionnaire |
 | GET | `/queue/options`, `/items` | Publieur |
 | POST | `/items/bulk`, `/items/catchup` | Publieur |
+| GET | `/items/drip` | Publieur (première et dernière dates d'un goutte-à-goutte, `from` et `count`) |
 | POST | `/items/clear` | Gestionnaire (vide Publiés, En échec ou Ignorés) |
 | POST | `/compose/claim` | Publieur (script du forum : brouillon à usage unique, au compte qui l'a préparé) |
 | GET | `/items/:key/preview` | Publieur |
