@@ -67,7 +67,7 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 
 ### File d'attente
 
-- Onglets par état : nouveaux, de côté, planifiés, en modération, publiés, en échec, ignorés. Recherche, filtres par flux, catégorie et dates.
+- Onglets par état : nouveaux, de côté, planifiés, en modération, publiés, en échec, ignorés. Recherche, filtres par flux, catégorie et dates ; dans « Planifiés », filtre entre le goutte-à-goutte et les articles planifiés à la main.
 - Sur chaque carte : destination, catégorie, bot, tags. Aperçu exact, publication, planification, mise de côté, actions en masse, rattrapage sur une période, raccourcis clavier (touche H).
 - Les onglets, les états et les actions restent à l'écran quand on descend dans la liste ; un bouton fait revenir les filtres.
 - **Éditer** ouvre le titre et le texte Markdown dans l'ACP, avec des boutons de mise en forme (gras, lien, liste, tableau...) et Ctrl + B, I et K ; « Revenir au modèle » annule les changements.
@@ -105,7 +105,8 @@ Installez la nouvelle version de la même façon, puis `./nodebb build` et `./no
 ### Publication
 
 - Un sujet du plugin passe par les mêmes contrôles qu'un sujet posté à la main : droits, tags, file de modération, notifications, fédération.
-- Plafond par heure, plafond par jour et par personne, délai entre deux publications planifiées.
+- Goutte-à-goutte : plusieurs articles publiés l'un après l'autre, à partir de maintenant ou d'une date choisie. Si l'intervalle change, le plugin montre les nouvelles dates et demande avant de les appliquer.
+- Plafond par heure, plafond par jour et par personne.
 - Avec le plugin Question and Answer, une news n'est jamais marquée comme une question.
 
 ### Sauvegarde et restauration

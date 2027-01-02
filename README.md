@@ -67,7 +67,7 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 
 ### Queue
 
-- One tab per state: new, held, scheduled, in moderation, published, failed, ignored. Search, filters by feed, category and dates.
+- One tab per state: new, held, scheduled, in moderation, published, failed, ignored. Search, filters by feed, category and dates; in "Scheduled", a filter between the drip and the articles scheduled by hand.
 - On each card: destination, category, bot, tags. Exact preview, publication, scheduling, hold, bulk actions, catch-up over a period, keyboard shortcuts (H key).
 - The tabs, the states and the actions stay on screen when you go down the list; a button brings the filters back.
 - **Edit** opens the title and the Markdown text in the ACP, with formatting buttons (bold, link, list, table...) and Ctrl + B, I and K; "Back to the template" undoes the changes.
@@ -105,7 +105,8 @@ Install the new version the same way, then `./nodebb build` and `./nodebb restar
 ### Publishing
 
 - A topic of the plugin goes through the same checks as a topic posted by hand: rights, tags, moderation queue, notifications, federation.
-- Hourly cap, daily cap per person, delay between two scheduled publications.
+- Drip: several articles published one after the other, from now or from a chosen date. When the interval changes, the plugin shows the new dates and asks before applying them.
+- Hourly cap, daily cap per person.
 - With the Question and Answer plugin, a news is never marked as a question.
 
 ### Backup and restore
